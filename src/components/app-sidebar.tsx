@@ -136,7 +136,7 @@ export function AppSidebar({
           <SidebarCollapseButton />
           <div className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden">
             {/* 站点图标：优先用站点配置里的 ICON_URL（千站千面），取不到才回退到通用图标；
-                配置了但加载失败（例如后端 404）时由 SafeImage 换成占位图并 warn 一次 */}
+                配了但加载失败就显示破图，不做兜底 */}
             {config?.ICON_URL ? (
                 <SafeImage
                     src={resolveAssetUrl(config.ICON_URL)}

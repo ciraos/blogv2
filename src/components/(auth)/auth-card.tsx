@@ -46,23 +46,21 @@ export function AuthCard({
                 <Sun className="hidden size-4 dark:block" />
             </button>
 
-            {/* 窄屏品牌头（宽屏由左栏的刊头承担）。logo 是后台可配的，配错时 SafeImage 换成
-                /favicon.ico 并 warn 一次，避免登录页顶部出现裂图 */}
+            {/* 窄屏品牌头（宽屏由左栏的刊头承担）。logo 是后台可配的：没配就用 /favicon.ico，
+                配了但加载失败就显示破图（不做失败兜底） */}
             <div className="mb-8 lg:hidden">
                 <Link href="/" aria-label={`返回 ${appName} 首页`} className="inline-block">
                     <SafeImage
-                        src={logoDay}
+                        src={logoDay || "/favicon.ico"}
                         alt={appName}
                         context="站点 Logo（日间，窄屏）"
-                        fallbackSrc="/favicon.ico"
                         className="h-9 w-auto max-w-[160px] object-contain dark:hidden"
                     />
                     <SafeImage
-                        src={logoNight}
+                        src={logoNight || "/favicon.ico"}
                         alt=""
                         aria-hidden="true"
                         context="站点 Logo（夜间，窄屏）"
-                        fallbackSrc="/favicon.ico"
                         className="hidden h-9 w-auto max-w-[160px] object-contain dark:block"
                     />
                 </Link>

@@ -45,7 +45,7 @@ export function PageBanner({ background, tip, title, description, action }: Page
             {bg && (
                 <>
                     {/* 背景图是后台可配的（essay.top_background / moments.top_background / album.banner.background），
-                        配错或后端回 404 时由 SafeImage 换成占位图并 warn 一次，避免整块横幅变成裂图 */}
+                        配错或后端回 404 就显示破图，不做兜底 */}
                     <SafeImage
                         src={bg}
                         alt=""

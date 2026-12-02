@@ -1,78 +1,29 @@
-"use client";
-
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
-
-import { warnImageOnce } from "@/components/ui/safe-image";
 
 /**
- * 文章封面的兜底图（public/default-cover-v2.png）。
+ * 文章封面的默认图（`public/default-cover-v2.png`）。
  *
- * 文件名带 `-v2` 是为了让新图能绕开 next/image / 浏览器 / CDN 按 URL 的缓存
+ * 只在「文章没配封面」时使用 —— 配了封面但加载失败就让它显示破图（不做失败兜底）。
+ * 文件名带 `-v2` 是为了绕开 next/image / 浏览器 / CDN 按 URL 的缓存
  * （不能加 `?v=2`：本项目 localPatterns 只允许空 search，next/image 会报错）。
  */
 export const DEFAULT_COVER_IMAGE = "/default-cover-v2.png";
 
-export interface CoverImageProps extends Omit<React.ComponentProps<typeof Image>, "src" | "onError"> {
-    /** 封面地址（resolvePostCover 的结果） */
+export interface CoverImageProps extends Omit<React.ComponentProps<typeof Image>, "src"> {
+    /** 封面地址（resolvePostCover 的结果；为空时用 DEFAULT_COVER_IMAGE） */
     src?: string | null;
-    /** 加载失败时的兜底图，默认 /default-cover-v2.png */
-    fallbackSrc?: string;
-    /** 写进 console.warn 的定位提示，例如 "首页头条封面" */
+    /** 定位提示，仅写到 `data-img-context` 供 DevTools 查看 */
     context?: string;
 }
 
 /**
- * 文章封面的 `<Image>` 兜底版。
+ * 文章封面的 `<Image>` 封装。
  *
- * 为什么单独一个组件：封面走的是 `next/image`（要经过 /_next/image 优化），
- * 而 `SafeImage` 是原生 `<img>`，两者不能混用。这里保留 `next/image` 的优化，
- * 只在 **封面地址 404 / 图片损坏** 时换成默认封面，并 console.warn 一次。
- *
- * 触发场景很真实：文章封面存的是 `/api/pro/images/…`，后端 IsPublicImage 不通过就是 404，
- * 页面上原本是一块裂图图标。
+ * 封面走 `next/image`（经过 /_next/image 优化），与 `SafeImage` 的原生 `<img>`
+ * 不能混用，所以单独一个组件：只补「没封面 → 默认封面」，**失败不做兜底**。
  */
-export function CoverImage({ src, fallbackSrc = DEFAULT_COVER_IMAGE, context, alt = "", ...rest }: CoverImageProps) {
-    const [failedSrc, setFailedSrc] = useState<string | null>(null);
-    const [fallbackFailed, setFallbackFailed] = useState(false);
-    const imgRef = useRef<HTMLImageElement>(null);
+export function CoverImage({ src, context, alt = "", ...rest }: CoverImageProps) {
+    const value = src?.trim() || DEFAULT_COVER_IMAGE;
 
-    const original = src?.trim() ?? "";
-    const useFallback = original !== "" && failedSrc === original;
-    const current = useFallback ? fallbackSrc : original;
-
-    const fail = useCallback(() => {
-        if (!original) return;
-        if (!useFallback) {
-            warnImageOnce(original, fallbackSrc, context);
-            setFailedSrc(original);
-        } else {
-            setFallbackFailed(true);
-        }
-    }, [original, useFallback, fallbackSrc, context]);
-
-    /** 同 SafeImage：兜住「水合前就已失败」的情况 */
-    useEffect(() => {
-        const el = imgRef.current;
-        if (!el || !original) return;
-        const timer = window.setTimeout(() => {
-            if (el.complete && el.naturalWidth === 0) fail();
-        }, 0);
-        return () => window.clearTimeout(timer);
-    }, [current, original, fail]);
-
-    if (!original) return null;
-    // 连默认封面都取不到（本站静态资源异常）就整体不渲染，避免再出现一块裂图
-    if (useFallback && fallbackFailed) return null;
-
-    return (
-        <Image
-            {...rest}
-            ref={imgRef}
-            data-safe-img="1"
-            src={current}
-            alt={alt}
-            onError={fail}
-        />
-    );
+    return <Image {...rest} src={value} alt={alt} data-img-context={context || undefined} />;
 }
