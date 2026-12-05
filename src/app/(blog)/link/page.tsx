@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { FlinkBanner } from "@/components/(blog)/flink-banner";
 import { LinkApplyConditions } from "@/components/(blog)/link-apply-conditions";
 import { LinkCustomHtml } from "@/components/(blog)/link-custom-html";
+import { LinkMasthead } from "@/components/(blog)/link-masthead";
 import { LinkPond } from "@/components/(blog)/link-pond";
 import { LinkSections } from "@/components/(blog)/link-sections";
 import { PostComments } from "@/components/(blog)/post-comments";
@@ -134,6 +135,9 @@ export default async function Link() {
 
     return (
         <div className="linksetcion mx-auto w-full space-y-4">
+            {/* 刊头：标题 + 统计 + 目录 + 随机拜访（原来这页没有任何开场，一上来就是鱼塘） */}
+            <LinkMasthead sections={visible} total={allLinks.length} />
+
             {/* 顶部 Banner（友链 logo 滚动墙）：显隐与文案都由环境变量控制，默认关闭。
                 · NEXT_PUBLIC_LINK_BANNER_ENABLE=1 才渲染（1/true/yes/on 为开启）
                 · 文案可用 NEXT_PUBLIC_LINK_BANNER_LABEL / NEXT_PUBLIC_LINK_BANNER_TITLE 覆盖 */}

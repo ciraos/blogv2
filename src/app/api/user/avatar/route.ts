@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 
 import { API_URL } from "@/lib/api";
 import { ACCESS_TOKEN_KEY } from "@/lib/auth";
+import { applyEditionMediaPrefixDeep } from "@/lib/media-link";
 
 // 用户中心 · 上传头像：POST /api/user/avatar（multipart）→ 远端 /user/avatar。
 // 返回 { code, message, data: { url } }。
@@ -59,5 +60,6 @@ export async function POST(request: NextRequest) {
         );
     }
 
-    return NextResponse.json(json);
+    // 返回的 url 前缀按发行版改一次：PRO 写 /api/pro/f/…，社区写 /api/f/…（lib/media-link.ts）
+    return NextResponse.json(await applyEditionMediaPrefixDeep(json));
 }

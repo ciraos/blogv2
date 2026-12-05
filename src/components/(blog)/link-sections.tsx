@@ -7,6 +7,9 @@ import { Link2 } from "lucide-react";
  * 友链分区列表（纯展示）：
  * 服务端已按分类 id 升序分组、分类内按后端返回顺序排好，此处直接渲染。
  *
+ * 分区标题用「报纸小标」：编号（与刊头目录的序号一致）+ 分类名 + 描述 + 右端条数，
+ * 下面一条细线收住。每个分区自带 `id`，供刊头目录锚点跳转（`scroll-mt` 是给吸顶导航留的余量）。
+ *
  * 注：分区里只有状态 APPROVED 的友链 —— INVALID（失联）在访客侧拿不到，
  * 见 lib/api.ts 里 getLinksGroupedByCategoryApi 的注释。
  */
@@ -17,17 +20,24 @@ export function LinkSections({ sections }: { sections: LinkCategoryGroup[] }) {
 
     return (
         <>
-            {sections.map(({ category, links }) => (
-                <section key={category.id}>
-                    <h2 className="text-lg font-semibold">
-                        {category.name}
-                        <span className="ml-1 text-xs font-medium text-primary/80">({links.length})</span>
-                    </h2>
-                    {category.description && (
-                        <p className="mt-0.5 text-sm text-muted-foreground">{category.description}</p>
-                    )}
-                    <div data-stagger
-                className="link-grid mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {sections.map(({ category, links }, index) => (
+                <section key={category.id} id={`link-cat-${category.id}`} className="scroll-mt-24">
+                    <div className="mb-3 flex items-baseline gap-3 border-b border-border/60 pb-2">
+                        <span className="font-mono text-[11px] tabular-nums text-muted-foreground/70">
+                            {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <h2 className="editorial-serif text-xl leading-none font-semibold tracking-tight">
+                            {category.name}
+                        </h2>
+                        {category.description && (
+                            <span className="min-w-0 truncate text-xs text-muted-foreground">{category.description}</span>
+                        )}
+                        <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+                            {links.length} 位
+                        </span>
+                    </div>
+
+                    <div data-stagger className="link-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         {links.map((link) => (
                             <LinkCard key={link.id} link={link} />
                         ))}

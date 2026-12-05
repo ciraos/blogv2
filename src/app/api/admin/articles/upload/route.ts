@@ -5,6 +5,7 @@ import { cookies } from "next/headers"
 
 import { API_URL } from "@/lib/api"
 import { ACCESS_TOKEN_KEY } from "@/lib/auth";
+import { applyEditionMediaPrefixDeep } from "@/lib/media-link";
 
 // 后台图片上传：本应用同源路由，服务端转发 multipart 到远端 POST /articles/upload（需登录 + 管理员）。
 // 后端返回 { code, message, data: { url, file_id } }，url 是本站托管的图片地址
@@ -55,5 +56,6 @@ export async function POST(request: NextRequest) {
         )
     }
 
-    return NextResponse.json(json)
+    // url 前缀按发行版改一次：PRO 写 /api/pro/f/…，社区写 /api/f/…（见 lib/media-link.ts）
+    return NextResponse.json(await applyEditionMediaPrefixDeep(json))
 }

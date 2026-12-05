@@ -6,19 +6,51 @@ import type { FriendLink } from "@/types/links";
 import { resolveAssetUrl } from "@/lib/utils";
 
 import { LinkAvatar } from "@/components/(blog)/link-avatar";
-import { LINK_AVATAR_FALLBACK } from "@/lib/link-avatar-fallback";
 
-/** 头像加载失败 / 缺失时的兜底图（全站统一的 404 头像） */
-function FallbackAvatar() {
+/**
+ * 没有 logo / logo 挂了时的「首字印记」：八套渐变，按友链 id 稳定取一套。
+ *
+ * 为什么不起用 CDN 那张统一的 404 头像：一百多张卡里没 logo 的不少，全换成同一张灰图
+ * 就是一片重复的灰圆（实测截图里特别明显）。改成按 id 散列取色后，同一张卡每次刷新颜色不变，
+ * 相邻卡又基本不撞色；散列仍用 FNV-1a（`hash*31` 对连号 id 会退化成整齐循环）。
+ */
+const INITIAL_TONES = [
+    "linear-gradient(135deg, #fbbf24, #d97706)",
+    "linear-gradient(135deg, #2dd4bf, #0d9488)",
+    "linear-gradient(135deg, #fb7185, #e11d48)",
+    "linear-gradient(135deg, #a78bfa, #7c3aed)",
+    "linear-gradient(135deg, #34d399, #059669)",
+    "linear-gradient(135deg, #38bdf8, #0284c7)",
+    "linear-gradient(135deg, #fb923c, #ea580c)",
+    "linear-gradient(135deg, #a3e635, #65a30d)",
+] as const;
+
+function toneIndex(id: number): number {
+    const key = String(id);
+    let hash = 2166136261 >>> 0;
+    for (let i = 0; i < key.length; i += 1) {
+        hash ^= key.charCodeAt(i);
+        hash = Math.imul(hash, 16777619) >>> 0;
+    }
+    return hash % INITIAL_TONES.length;
+}
+
+/** 首字：按「码点」取第一个字符（emoji / 生僻字不会被切成半个代理对） */
+function initialOf(name: string): string {
+    const first = Array.from(name.trim())[0];
+    return first ? first.toUpperCase() : "?";
+}
+
+/** 头像加载失败 / 缺失时的兜底：渐变印记 + 首字（挂 link-avatar 类，跟随卡片做放大与光晕） */
+function FallbackAvatar({ id, name }: { id: number; name: string }) {
     return (
-        // eslint-disable-next-line @next/next/no-img-element -- CDN 托管，浏览器直连
-        <img
-            src={LINK_AVATAR_FALLBACK}
-            alt=""
+        <span
             aria-hidden="true"
-            loading="lazy"
-            className="link-avatar link-avatar--fallback size-12 shrink-0 rounded-full border bg-muted object-cover"
-        />
+            className="link-avatar inline-flex size-12 shrink-0 items-center justify-center rounded-full text-base font-semibold text-white/95 ring-1 ring-black/10 dark:ring-white/15"
+            style={{ backgroundImage: INITIAL_TONES[toneIndex(id)] }}
+        >
+            {initialOf(name)}
+        </span>
     );
 }
 
@@ -122,7 +154,7 @@ export function LinkCard({ link }: { link: FriendLink }) {
                 {logo && !avatarFailed && !isPlaceholderLogo ? (
                     <LinkAvatar src={logo} alt={link.name} onError={() => setAvatarFailed(true)} />
                 ) : (
-                    <FallbackAvatar />
+                    <FallbackAvatar id={link.id} name={link.name} />
                 )}
 
                 <div className="relative min-w-0">

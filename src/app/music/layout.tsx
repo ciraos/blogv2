@@ -5,6 +5,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 import { ThemeScheduleSync } from "@/components/ui/theme-schedule-sync";
 import { TopProgress } from "@/components/ui/top-progress";
+import { InitialLoader } from "@/components/ui/initial-loader";
+import { InitialLoaderHide } from "@/components/ui/initial-loader-hide";
 import { getHeaderData } from "@/lib/header-data";
 import { getSiteConfigs } from "@/lib/site-config";
 import { resolveThemeSchedule } from "@/lib/scheduled-theme";
@@ -21,6 +23,9 @@ export default async function MusicLayout({ children }: Readonly<{ children: Rea
             suppressHydrationWarning
         >
             <body>
+                {/* 首屏加载动画：JS 到位前顶住白屏，hydration 后由 InitialLoaderHide 淡出 */}
+                <InitialLoader />
+                <InitialLoaderHide />
                 <ThemeProvider
                     attribute="class"
                     defaultTheme={schedule.initial}

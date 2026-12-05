@@ -12,6 +12,8 @@ import { ThemeProvider } from "@/components/ui/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeScheduleSync } from "@/components/ui/theme-schedule-sync";
 import { TopProgress } from "@/components/ui/top-progress";
+import { InitialLoader } from "@/components/ui/initial-loader";
+import { InitialLoaderHide } from "@/components/ui/initial-loader-hide";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError, getUserInfoApi } from "@/lib/api";
 import { resolveAssetUrl } from "@/lib/utils";
@@ -68,6 +70,9 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
                 <style dangerouslySetInnerHTML={{ __html: appearance.css }} />
             </head>
             <body className="bg-background text-foreground">
+                {/* 首屏加载动画：JS 到位前顶住白屏，hydration 后由 InitialLoaderHide 淡出 */}
+                <InitialLoader />
+                <InitialLoaderHide />
                 <ThemeProvider
                     attribute="class"
                     defaultTheme={schedule.initial}

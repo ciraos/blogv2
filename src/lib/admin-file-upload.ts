@@ -7,7 +7,7 @@
 //   2. PUT /file/upload           建上传会话（server 方式：分片传给后端）
 //   3. POST /file/upload/:sid/:i  逐块上传，最后一块传完由后端定稿成文件
 //   4. GET /file?uri=…            按文件名找回新文件，拿它的公共 ID
-//   5. POST /direct-links         生成公开直链（/api/f/…），写进配置字段
+//   5. POST /direct-links         生成公开直链，写进配置字段
 import {
     createAdminDirectLinkApi,
     createAdminUploadSessionApi,
@@ -50,7 +50,8 @@ async function findFileByName(uri: string, name: string): Promise<AdminFileItem 
 }
 
 /**
- * 上传一个文件到文件管理目录，返回该文件的公开直链地址（/api/f/…）。
+ * 上传一个文件到文件管理目录，返回该文件的公开直链地址。
+ * 前缀由代理路由按后端发行版定：PRO → `/api/pro/f/…`，社区 → `/api/f/…`（见 lib/media-link.ts）。
  * @param file 浏览器里选中的文件
  * @param uri 目标目录的虚拟路径（默认「我的文件」根目录，即 anzhiyu://my/）
  */
