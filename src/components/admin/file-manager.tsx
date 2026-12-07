@@ -43,6 +43,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-provider";
+import { ShareDialog } from "@/components/admin/share-dialog";
 import { Input } from "@/components/ui/input";
 import {
     Sheet,
@@ -121,6 +122,7 @@ type DialogState =
         onSubmit: (value: string) => Promise<void>;
     }
     | { kind: "picker"; mode: "move" | "copy"; ids: string[] }
+    | { kind: "share"; items: AdminFileItem[] }
     | null;
 
 /** 字节数 → 人类可读（1 KB = 1024 B） */
@@ -881,7 +883,8 @@ export function FileManager({ initialUri = FILE_ROOT_URI }: { initialUri?: strin
 
     /** 分享：后端**有**接口 —— 官方前端在用 `POST /api/files/share/create`（配套还有我的分享列表/验密码/取下载地址/删除，属 PRO-文件分享模块）。
      *  我们尚未接；原先注释写的"后端没有分享接口"是错的（当时只查了本地 swagger 与代理目录，而那是部分导出）。 */
-    const shareItem = () => toast.info("分享功能待接入（后端已有接口，本页未接）");
+    /** 分享：后端 `POST /files/share/create`（见 components/admin/share-dialog.tsx 的实测说明） */
+    const shareItem = (item: AdminFileItem) => setDialog({ kind: "share", items: [item] });
 
     /** 右键菜单的动作集合（菜单只负责排版，动作都在这里，和工具条按钮复用同一批函数） */
     const menuActionsFor = (item: AdminFileItem): ItemMenuActions => ({
@@ -889,7 +892,7 @@ export function FileManager({ initialUri = FILE_ROOT_URI }: { initialUri?: strin
         move: () => openPickerDialog("move", item),
         copy: () => openPickerDialog("copy", item),
         download: () => downloadItem(item),
-        share: () => shareItem(),
+        share: () => shareItem(item),
         directLink: () => void copyDirectLink(item),
         detail: () => openDetailPanel(item),
         remove: () => void confirmRemoveItem(item),
@@ -1631,6 +1634,9 @@ export function FileManager({ initialUri = FILE_ROOT_URI }: { initialUri?: strin
                     onCancel={() => setDialog(null)}
                     onSubmit={(v) => void dialog.onSubmit(v)}
                 />
+            )}
+            {dialog?.kind === "share" && (
+                <ShareDialog files={dialog.items.map((it) => ({ id: it.id, name: it.name }))} onClose={() => setDialog(null)} />
             )}
             {dialog?.kind === "picker" && (
                 <FolderPickerDialog

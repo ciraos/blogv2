@@ -24,6 +24,9 @@ interface FooterBottomBarProps {
  * 整条是**通栏**（自己铺满屏幕宽度、带自己的底色），内容再居中收进 max-w-300 里，
  * 所以调用方要把它放在 footer 的 max-w 容器**外面**。
  * 配色全部走主题令牌，深浅色自动适配。
+ *
+ * 底部内边距 4.5rem 是给左下角固定的音乐胶囊让位（胶囊 40px 高 + 20px 下边距 = 60px），
+ * 否则滚动到底时胶囊会压住备案号与运行状态那一行。
  */
 export async function FooterBottomBar({ owner, bar, icpNumber, policeRecordNumber, policeRecordIcon, kuma }: FooterBottomBarProps) {
     const nowYear = new Date().getFullYear();
@@ -38,7 +41,7 @@ export async function FooterBottomBar({ owner, bar, icpNumber, policeRecordNumbe
 
     return (
         <div className="mt-4 w-full border-t border-border/60 bg-muted/40">
-            <div className="mx-auto flex w-full max-w-300 flex-col gap-3 px-4 py-5 text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-0">
+            <div className="mx-auto flex w-full max-w-300 flex-col gap-3 px-4 pt-5 pb-[4.5rem] text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-0">
                 {/* 左：版权 + 备案/状态 */}
                 <div className="flex flex-col items-center gap-1.5 sm:items-start">
                     {authorName && (
@@ -91,8 +94,8 @@ export async function FooterBottomBar({ owner, bar, icpNumber, policeRecordNumbe
                     )}
                 </div>
 
-                {/* 右：链接列表 + CC 协议 */}
-                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+                {/* 右：链接列表 + CC 协议（窄屏给右下角浮动按钮让出 60px） */}
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:max-[1320px]:mr-16">
                     {bar?.linkList?.map((item) => {
                         const isExternal = /^https?:\/\//i.test(item.link);
                         return (

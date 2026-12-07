@@ -34,12 +34,14 @@ function formatRelative(iso: string, now: number): string {
 }
 
 /**
- * 说说的卡片底色：八种低饱和纸色，按 id 稳定取一种（不是随机 —— 同一条说说刷新前后颜色一致）。
+ * 说说的卡片底色：十二种低饱和纸色，按 id 稳定取一种（不是随机 —— 同一条说说刷新前后颜色一致）。
  * 深浅色各一份：浅色用 100 号浅底，深色用同色系 6% 透明度，避免在暗背景上炸眼。
  *
- * 数量从 5 加到 8：以前只有 5 色，而 id 是 1、2、3… 连号，`hash % 5` 会退化成
- * 「emerald→amber→teal→rose→violet」的整齐循环，第 6 张和第 1 张同色，一眼就看出重复。
- * 8 色 + FNV 散列后周期变长、顺序变乱，视觉上不再像“循环贴纸”。
+ * 色板从 5 → 8 → 12：
+ *  - 5 色时 id 连号（1、2、3…），`hash % 5` 会退化成「emerald→amber→teal→rose→violet」的整齐循环；
+ *  - 8 色加上 FNV 散列之后顺序乱了，但**只要卡片超过 8 张就必然重复**（抽屉原理），9 张时已经能看到同色；
+ *  - 12 色把「每色平均出现次数」压到 N/12（50 张约 4 次、100 张约 8 次），视觉上不再像贴纸循环。
+ * 新增的颜色优先挑色相离得远的（靛 / 品红 / 青 / 石），避免和已有 8 色糊成一片。
  */
 const ESSAY_TONES = [
     { bg: "bg-amber-100/80 dark:bg-amber-400/[0.06]" },
@@ -50,18 +52,31 @@ const ESSAY_TONES = [
     { bg: "bg-sky-100/80 dark:bg-sky-400/[0.06]" },
     { bg: "bg-orange-100/80 dark:bg-orange-400/[0.06]" },
     { bg: "bg-lime-100/80 dark:bg-lime-400/[0.06]" },
+    { bg: "bg-indigo-100/80 dark:bg-indigo-400/[0.06]" },
+    { bg: "bg-fuchsia-100/80 dark:bg-fuchsia-400/[0.06]" },
+    { bg: "bg-cyan-100/80 dark:bg-cyan-400/[0.06]" },
+    { bg: "bg-stone-100/80 dark:bg-stone-400/[0.06]" },
 ] as const;
 
 /** 色板大小：瀑布流里做「相邻不撞色」时要用 */
 export const ESSAY_TONE_COUNT = ESSAY_TONES.length;
 
 /**
- * id → 色板下标。
+ * id → 色板下标（同一条说说永远同一个颜色）。
  *
- * 用 FNV-1a 而不是 `hash*31`：后者对单字符 id（"1"、"2"…）等于字符码本身，
- * `% N` 就是等差数列，会出现整齐的颜色循环。
+ * 分两种 id：
+ *  - **数字连号 id（实际就是 1、2、3…）**：用「步长 5」的低差异序列（5 与 12 互质），
+ *    前 12 条恰好把色板铺满一遍，50 条时每种颜色 4~5 次，而且相邻天然不同色。
+ *    这里不能用 FNV：对单字符 id 它等价于「字符码 × 常数」，`% 12` 会塌成近似等差数列
+ *    （实测 1~9 只出 7 种颜色，id 4 与 8、5 与 9 撞色）；`hash*31` 更糟。
+ *  - **其它 id**（带字母的公共 ID 等）：退回 FNV-1a 散列。
  */
 export function essayToneIndex(id: string | number): number {
+    const numeric = typeof id === "number" ? id : Number(id);
+    if (Number.isInteger(numeric) && numeric >= 0) {
+        return (Math.imul(numeric, 5) >>> 0) % ESSAY_TONE_COUNT;
+    }
+
     const key = String(id);
     let hash = 2166136261 >>> 0;
     for (let i = 0; i < key.length; i += 1) {

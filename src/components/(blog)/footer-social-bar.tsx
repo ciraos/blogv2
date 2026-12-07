@@ -46,14 +46,14 @@ export function FooterSocialBar({ left = [], right = [], centerImg }: FooterSoci
                     ))}
                 </div>
 
-                {/* 中：头像 */}
+                {/* 中：头像（移动端不显示：一行里挤了左右两排图标 + 头像，窄屏只会把图标挤成两行） */}
                 {avatar && (
                     <SafeImage
                         src={avatar}
                         alt="site avatar"
                         context="页脚头像"
                         loading="lazy"
-                        className="size-10 rounded-full border-2 border-border object-cover"
+                        className="hidden size-10 rounded-full border-2 border-border object-cover sm:block"
                     />
                 )}
 

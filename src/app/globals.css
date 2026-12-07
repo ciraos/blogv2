@@ -95,7 +95,9 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  /* 0.556 在 #f4f4f4 上只有 4.30:1（低于 WCAG AA 的 4.5）；0.52 → 5.0:1。
+     深色主题的同名令牌是 0.708，本来就合格，不要跟着改。 */
+  --muted-foreground: oklch(0.52 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
