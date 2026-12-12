@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     AlignLeft,
     ArrowDownAZ,
@@ -42,7 +42,8 @@ import {
     updateAdminLinkApi,
 } from "@/lib/api";
 import { cn, resolveAssetUrl } from "@/lib/utils";
-import { LINK_AVATAR_FALLBACK } from "@/lib/link-avatar-fallback";
+import { LinkInitialMark } from "@/components/ui/link-initial-mark";
+import { RequiredMark } from "@/components/ui/required-mark";
 import { ACTION_TONE } from "@/lib/action-tones";
 import type { FriendLink, LinkCategory, LinkTag } from "@/types/links";
 
@@ -87,28 +88,32 @@ function statusBadge(status: string) {
     return { label: status || "未知", dot: "bg-muted-foreground" };
 }
 
-/** 友链头像（同友链界面）：有 logo 显示 logo，加载失败/占位/缺失时兜底为网站名称首字母 */
+/** 友链头像（同友链界面）：有 logo 显示 logo，加载失败/占位/缺失时兜底为「渐变底色 + 网站名首字」 */
 function LinkAvatarCell({ link }: { link: FriendLink }) {
     const [failed, setFailed] = useState(false);
+    const imgRef = useRef<HTMLImageElement>(null);
     const logo = resolveAssetUrl(link.logo);
     // 数据里直接填了占位图（如 404_1.avif）的视为无头像
     const isPlaceholderLogo = !!logo && /404|placeholder|default/i.test(logo);
 
+    // 水合前就 404 的图收不到 error 事件（与前台 LinkAvatar 同一处理）
+    useEffect(() => {
+        const el = imgRef.current;
+        if (!el) return;
+        const timer = window.setTimeout(() => {
+            if (el.complete && el.naturalWidth === 0) setFailed(true);
+        }, 0);
+        return () => window.clearTimeout(timer);
+    }, [logo]);
+
     if (!logo || failed || isPlaceholderLogo) {
-        return (
-            // eslint-disable-next-line @next/next/no-img-element -- CDN 兜底图，浏览器直连
-            <img
-                src={LINK_AVATAR_FALLBACK}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                className="size-8 shrink-0 rounded-full border bg-muted object-cover"
-            />
-        );
+        // 与前台友链卡片同一套色板/散列（ui/link-initial-mark），同一条友链两处颜色一致
+        return <LinkInitialMark id={link.id} name={link.name} className="size-8 text-xs" />;
     }
     return (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+            ref={imgRef}
             src={logo}
             alt={link.name}
             loading="lazy"
@@ -366,14 +371,43 @@ export function FriendsTable({ filters }: { filters: FriendsFilterState }) {
     useEffect(() => {
         let cancelled = false;
         const timer = setTimeout(() => setLoading(true), 0);
-        getAdminLinksApi({
-            page,
-            pageSize,
-            name: filters.keyword || undefined,
-            status: filters.status || undefined,
-            category_id: filters.category || undefined,
-            tag_id: filters.tag || undefined,
-        })
+        const keyword = filters.keyword.trim();
+
+        /**
+         * 关键词 → 后端过滤字段。
+         *
+         * 后端 `GET /links` 的 `name`（名称）与 `url`（网址）是两个独立过滤条件、同时传取交集，
+         * 而搜索框承诺的是「网站名称 / 网址」：以前只传 name，导致搜 `undf.top` 这种
+         * 名称里没有、只在网址里的关键词一条都搜不到（实测 `?name=undf.top` → 0，
+         * `?url=undf.top` → 命中 `https://undf.top`）。
+         * 这里按关键词形状先选一个：像域名/URL（带点、斜杠或 http 前缀）就查 url，否则查 name；
+         * 若那个字段没命中，再换另一个字段兜一次。
+         */
+        const looksLikeUrl = /^(https?:\/\/)|\/|\./i.test(keyword);
+        const query = keyword
+            ? looksLikeUrl
+                ? { url: keyword }
+                : { name: keyword }
+            : {};
+
+        const fetchList = async () => {
+            const base = {
+                page,
+                pageSize,
+                status: filters.status || undefined,
+                category_id: filters.category || undefined,
+                tag_id: filters.tag || undefined,
+            };
+            let data = await getAdminLinksApi({ ...base, ...query });
+            if (keyword && (data.total ?? 0) === 0) {
+                const alt = looksLikeUrl ? { name: keyword } : { url: keyword };
+                const retry = await getAdminLinksApi({ ...base, ...alt });
+                if ((retry.total ?? 0) > 0) data = retry;
+            }
+            return data;
+        };
+
+        fetchList()
             .then((data) => {
                 if (cancelled) return;
                 setLinks(data.list ?? []);
@@ -694,54 +728,56 @@ export function FriendsTable({ filters }: { filters: FriendsFilterState }) {
                     <div className="space-y-3">
                         <div className="grid grid-cols-2 gap-3">
                             <label className="block">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <Type className="size-3.5" />
-                                    名称（必填）
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <RequiredMark />
+                                    <Type className="mr-1 size-3.5" />
+                                    名称
                                 </span>
                                 <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                             </label>
                             <label className="block">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <Globe className="size-3.5" />
-                                    网站地址（必填）
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <RequiredMark />
+                                    <Globe className="mr-1 size-3.5" />
+                                    网站地址
                                 </span>
                                 <Input value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://…" />
                             </label>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <label className="block">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <ImageIcon className="size-3.5" />
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <ImageIcon className="mr-1 size-3.5" />
                                     头像地址
                                 </span>
                                 <Input value={form.logo} onChange={(e) => setForm({ ...form, logo: e.target.value })} />
                             </label>
                             <label className="block">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <AlignLeft className="size-3.5" />
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <AlignLeft className="mr-1 size-3.5" />
                                     描述
                                 </span>
                                 <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
                             </label>
                         </div>
                         <label className="block rounded-lg border border-border/60 bg-muted/40 px-3 py-3">
-                            <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                <Rss className="size-3.5" />
+                            <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                <Rss className="mr-1 size-3.5" />
                                 RSS 地址（可选）
                             </span>
                             <Input value={form.rss} onChange={(e) => setForm({ ...form, rss: e.target.value })} placeholder="https://…/feed.xml" />
                         </label>
                         <div className="grid grid-cols-2 gap-3">
                             <label className="block">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <Camera className="size-3.5" />
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <Camera className="mr-1 size-3.5" />
                                     网站快照（可选）
                                 </span>
                                 <Input value={form.siteshot} onChange={(e) => setForm({ ...form, siteshot: e.target.value })} placeholder="https://…" />
                             </label>
                             <label className="block">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <Mail className="size-3.5" />
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <Mail className="mr-1 size-3.5" />
                                     联系邮箱
                                 </span>
                                 <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" />
@@ -749,8 +785,9 @@ export function FriendsTable({ filters }: { filters: FriendsFilterState }) {
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <label className="block">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <BadgeCheck className="size-3.5" />
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <RequiredMark />
+                                    <BadgeCheck className="mr-1 size-3.5" />
                                     状态
                                 </span>
                                 <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
@@ -767,8 +804,9 @@ export function FriendsTable({ filters }: { filters: FriendsFilterState }) {
                                 </Select>
                             </label>
                             <label className="block">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <FolderOpen className="size-3.5" />
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <RequiredMark />
+                                    <FolderOpen className="mr-1 size-3.5" />
                                     分类
                                 </span>
                                 <Select value={form.category_id} onValueChange={(v) => setForm({ ...form, category_id: v })}>
@@ -788,8 +826,8 @@ export function FriendsTable({ filters }: { filters: FriendsFilterState }) {
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <label className="block">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <Tag className="size-3.5" />
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <Tag className="mr-1 size-3.5" />
                                     标签
                                 </span>
                                 <Select value={form.tag_id} onValueChange={(v) => setForm({ ...form, tag_id: v })}>
@@ -807,8 +845,8 @@ export function FriendsTable({ filters }: { filters: FriendsFilterState }) {
                                 </Select>
                             </label>
                             <label className="block">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <ArrowUpDown className="size-3.5" />
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <ArrowUpDown className="mr-1 size-3.5" />
                                     排序权重
                                 </span>
                                 <Input

@@ -6,53 +6,13 @@ import type { FriendLink } from "@/types/links";
 import { resolveAssetUrl } from "@/lib/utils";
 
 import { LinkAvatar } from "@/components/(blog)/link-avatar";
+import { LinkInitialMark } from "@/components/ui/link-initial-mark";
 
 /**
- * 没有 logo / logo 挂了时的「首字印记」：八套渐变，按友链 id 稳定取一套。
- *
- * 为什么不起用 CDN 那张统一的 404 头像：一百多张卡里没 logo 的不少，全换成同一张灰图
- * 就是一片重复的灰圆（实测截图里特别明显）。改成按 id 散列取色后，同一张卡每次刷新颜色不变，
- * 相邻卡又基本不撞色；散列仍用 FNV-1a（`hash*31` 对连号 id 会退化成整齐循环）。
+ * 头像加载失败 / 缺失时的兜底：渐变印记 + 首字（色板与散列抽在
+ * [ui/link-initial-mark](../ui/link-initial-mark.tsx)，与后台友链表共用一份；
+ * 挂 link-avatar 类是为了跟随卡片做放大与光晕）。
  */
-const INITIAL_TONES = [
-    "linear-gradient(135deg, #fbbf24, #d97706)",
-    "linear-gradient(135deg, #2dd4bf, #0d9488)",
-    "linear-gradient(135deg, #fb7185, #e11d48)",
-    "linear-gradient(135deg, #a78bfa, #7c3aed)",
-    "linear-gradient(135deg, #34d399, #059669)",
-    "linear-gradient(135deg, #38bdf8, #0284c7)",
-    "linear-gradient(135deg, #fb923c, #ea580c)",
-    "linear-gradient(135deg, #a3e635, #65a30d)",
-] as const;
-
-function toneIndex(id: number): number {
-    const key = String(id);
-    let hash = 2166136261 >>> 0;
-    for (let i = 0; i < key.length; i += 1) {
-        hash ^= key.charCodeAt(i);
-        hash = Math.imul(hash, 16777619) >>> 0;
-    }
-    return hash % INITIAL_TONES.length;
-}
-
-/** 首字：按「码点」取第一个字符（emoji / 生僻字不会被切成半个代理对） */
-function initialOf(name: string): string {
-    const first = Array.from(name.trim())[0];
-    return first ? first.toUpperCase() : "?";
-}
-
-/** 头像加载失败 / 缺失时的兜底：渐变印记 + 首字（挂 link-avatar 类，跟随卡片做放大与光晕） */
-function FallbackAvatar({ id, name }: { id: number; name: string }) {
-    return (
-        <span
-            aria-hidden="true"
-            className="link-avatar inline-flex size-12 shrink-0 items-center justify-center rounded-full text-base font-semibold text-white/95 ring-1 ring-black/10 dark:ring-white/15"
-            style={{ backgroundImage: INITIAL_TONES[toneIndex(id)] }}
-        >
-            {initialOf(name)}
-        </span>
-    );
-}
 
 /**
  * 友链卡片。
@@ -145,7 +105,7 @@ export function LinkCard({ link }: { link: FriendLink }) {
         >
             {/* 外层 <a> 只做悬停目标：友链网格给每个子元素挂了 surface-rise 入场动画，
                 动画的 transform 会盖掉普通声明 —— 所以倾斜必须作用在这层内面板上。 */}
-            <div className="link-card__panel relative flex items-center gap-3 overflow-hidden rounded-[var(--surface-r)] p-4 soft-surface">
+            <div className="link-card__panel relative flex items-center gap-2 overflow-hidden rounded-[var(--surface-r)] p-3 sm:gap-3 sm:p-4 soft-surface">
                 {/* 聚光斑：跟随指针的径向光；纯装饰，不吃事件 */}
                 <span className="link-card__spot" aria-hidden="true" />
                 {/* 扫光：悬停时斜向掠过一次 */}
@@ -154,15 +114,21 @@ export function LinkCard({ link }: { link: FriendLink }) {
                 {logo && !avatarFailed && !isPlaceholderLogo ? (
                     <LinkAvatar src={logo} alt={link.name} onError={() => setAvatarFailed(true)} />
                 ) : (
-                    <FallbackAvatar id={link.id} name={link.name} />
+                    <LinkInitialMark
+                        id={link.id}
+                        name={link.name}
+                        className="link-avatar size-10 text-sm sm:size-12 sm:text-base"
+                    />
                 )}
 
                 <div className="relative min-w-0">
-                    <div className="link-card__name truncate text-sm font-semibold transition-colors group-hover:text-primary">
+                    <div className="link-card__name truncate text-[13px] font-semibold transition-colors group-hover:text-primary sm:text-sm">
                         {link.name}
                     </div>
                     {link.description && (
-                        <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{link.description}</div>
+                        <div className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground sm:text-xs">
+                            {link.description}
+                        </div>
                     )}
                 </div>
 

@@ -41,6 +41,7 @@ import { exportAdminAlbumsApi, importAdminAlbumsFileApi } from "@/lib/api-album-
 import type { AdminAlbumExportFormat, AdminAlbumFileImportResult } from "@/lib/api-album-io";
 import { cn, resolveAssetUrl } from "@/lib/utils";
 import { ACTION_TONE } from "@/lib/action-tones";
+import { RequiredMark } from "@/components/ui/required-mark";
 
 const PAGE_SIZE = 12;
 
@@ -1016,7 +1017,7 @@ function CategoryDialog({
                 <h3 className="mb-3 text-base font-semibold">{isNew ? "新建相册分类" : `编辑分类 #${category.id}`}</h3>
                 <div className="space-y-3">
                     <label className="block">
-                        <span className="mb-1 block text-xs font-medium text-muted-foreground">名称（必填）</span>
+                        <span className="mb-1 block text-xs font-medium text-muted-foreground"><RequiredMark />名称</span>
                         <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                     </label>
                     <label className="block">

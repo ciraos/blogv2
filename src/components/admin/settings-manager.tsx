@@ -451,7 +451,7 @@ export function SettingsManager({ config }: { config: SiteConfig }) {
 
                 {/* ===== 右侧内容区 ===== */}
                 <div ref={contentRef} className="min-w-0 flex-1 bg-muted/40">
-                    <div className="mx-auto max-w-3xl px-8 py-6 max-md:px-4 max-md:py-4">
+                    <div className="mx-auto max-w-3xl px-8 py-6 max-md:py-4 max-lg:px-0">
                         {/* 面包屑 + 标题 + 重置当前 */}
                         <div className="mb-6 flex items-start justify-between gap-3 max-md:mb-5">
                             <div className="min-w-0">

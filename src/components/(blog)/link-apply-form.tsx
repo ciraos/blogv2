@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Loader2, PencilLine, Plus, Send } from "lucide-react";
+
+import { RequiredMark } from "@/components/ui/required-mark";
 import { toast } from "sonner";
 import { ApiError, LinkApplyPayload, submitLinkApplyApi } from "@/lib/api";
 
@@ -76,8 +78,9 @@ function Field({
     return (
         <label className="block">
             <span className="mb-1.5 block text-sm font-medium">
+                {/* 与后台表单同一套必填标记：红星在标签前、16px 加粗 */}
+                {required && <RequiredMark />}
                 {label}
-                {required && <span className="ml-0.5 text-red-500">*</span>}
                 {optional && <span className="ml-1.5 text-xs font-normal text-muted-foreground">（可选）</span>}
             </span>
             <input

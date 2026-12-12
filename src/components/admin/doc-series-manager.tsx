@@ -65,6 +65,7 @@ import { ACTION_TONE } from "@/lib/action-tones";
 import { resolveAssetUrl } from "@/lib/utils";
 import type { PostItem } from "@/types/articles";
 import type { DocSeries } from "@/types/doc-series";
+import { RequiredMark } from "@/components/ui/required-mark";
 
 /** 每页条数（⚠️ 请求参数名是驼峰 pageSize） */
 const PAGE_SIZE = 10;
@@ -625,7 +626,7 @@ function DocSeriesFormDialog({
 
                 <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
                     <label className="block">
-                        <span className="mb-1 block text-xs font-medium text-muted-foreground">系列名称（必填）</span>
+                        <span className="mb-1 block text-xs font-medium text-muted-foreground"><RequiredMark />系列名称</span>
                         <Input
                             value={form.name}
                             maxLength={50}

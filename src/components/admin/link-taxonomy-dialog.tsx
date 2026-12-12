@@ -25,6 +25,7 @@ import {
     updateAdminLinkTagApi,
 } from "@/lib/api";
 import type { LinkCategory, LinkTag } from "@/types/links";
+import { RequiredMark } from "@/components/ui/required-mark";
 
 /** 分类样式（后端枚举 card / list，必填） */
 const CATEGORY_STYLES = [
@@ -220,12 +221,18 @@ export function LinkTaxonomyDialog() {
 
                                 {/* 新增 */}
                                 <div className="mt-2 space-y-1.5">
-                                    <Input
-                                        value={newCategory.name}
-                                        onChange={(e) => setNewCategory((v) => ({ ...v, name: e.target.value }))}
-                                        placeholder="分类名称（必填）"
-                                        className="h-8"
-                                    />
+                                    <div className="relative">
+                                        <Input
+                                            value={newCategory.name}
+                                            onChange={(e) => setNewCategory((v) => ({ ...v, name: e.target.value }))}
+                                            placeholder="分类名称"
+                                            required
+                                            className="h-8 pr-5"
+                                        />
+                                        <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
+                                            <RequiredMark />
+                                        </span>
+                                    </div>
                                     <div className="flex gap-1.5">
                                         <Select
                                             value={newCategory.style}
@@ -361,12 +368,18 @@ export function LinkTaxonomyDialog() {
                                 </h3>
 
                                 <div className="mt-2 flex gap-1.5">
-                                    <Input
-                                        value={newTag.name}
-                                        onChange={(e) => setNewTag((v) => ({ ...v, name: e.target.value }))}
-                                        placeholder="标签名称（必填）"
-                                        className="h-8"
-                                    />
+                                    <div className="relative min-w-0 flex-1">
+                                        <Input
+                                            value={newTag.name}
+                                            onChange={(e) => setNewTag((v) => ({ ...v, name: e.target.value }))}
+                                            placeholder="标签名称"
+                                            required
+                                            className="h-8 pr-5"
+                                        />
+                                        <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
+                                            <RequiredMark />
+                                        </span>
+                                    </div>
                                     <Input
                                         value={newTag.color}
                                         onChange={(e) => setNewTag((v) => ({ ...v, color: e.target.value }))}

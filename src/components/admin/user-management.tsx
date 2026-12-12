@@ -1,10 +1,11 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BadgeCheck, Ban, KeyRound, Pencil, Plus, Trash2, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { RequiredMark } from "@/components/ui/required-mark";
 import { Input } from "@/components/ui/input";
 import { AdminFilterBar } from "@/components/admin/filter-bar";
 import { AdminEmptyState } from "@/components/admin/empty-state";
@@ -109,10 +110,12 @@ function Modal({
     );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
     return (
         <label className="block">
-            <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                {required && <RequiredMark />}{label}
+            </span>
             {children}
         </label>
     );
@@ -505,19 +508,19 @@ export function UserManagement() {
             {/* ===== 新增用户弹窗 ===== */}
             <Modal open={createOpen} title="新增用户" onClose={() => setCreateOpen(false)}>
                 <div className="space-y-3">
-                    <Field label="用户名（必填）">
+                    <Field label="用户名" required>
                         <Input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} placeholder="3-50 字符" />
                     </Field>
-                    <Field label="邮箱（必填）">
+                    <Field label="邮箱" required>
                         <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="user@example.com" />
                     </Field>
                     <Field label="昵称">
                         <Input value={form.nickname} onChange={(e) => setForm({ ...form, nickname: e.target.value })} />
                     </Field>
-                    <Field label="密码（必填，至少 6 位）">
+                    <Field label="密码（至少 6 位）" required>
                         <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
                     </Field>
-                    <Field label="用户组（必填）">
+                    <Field label="用户组" required>
                         <Select value={form.userGroupID} onValueChange={(v) => setForm({ ...form, userGroupID: v })}>
                             <SelectTrigger>
                                 <SelectValue placeholder="选择用户组" />

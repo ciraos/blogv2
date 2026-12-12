@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -41,6 +41,7 @@ import {
     type DonationImportResult,
 } from "@/lib/api-donations-io";
 import type { Donation } from "@/types/donations";
+import { RequiredMark } from "@/components/ui/required-mark";
 
 const PAGE_SIZE = 10;
 
@@ -629,7 +630,7 @@ export function DonationsManager() {
                         <div className="space-y-3">
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block">
-                                    <span className="mb-1 block text-xs font-medium text-muted-foreground">昵称（必填）</span>
+                                    <span className="mb-1 block text-xs font-medium text-muted-foreground"><RequiredMark />昵称</span>
                                     <Input
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -637,7 +638,7 @@ export function DonationsManager() {
                                     />
                                 </label>
                                 <label className="block">
-                                    <span className="mb-1 block text-xs font-medium text-muted-foreground">金额（必填）</span>
+                                    <span className="mb-1 block text-xs font-medium text-muted-foreground"><RequiredMark />金额</span>
                                     <Input
                                         type="number"
                                         min={0}

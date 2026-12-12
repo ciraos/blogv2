@@ -37,7 +37,8 @@ export function LinkSections({ sections }: { sections: LinkCategoryGroup[] }) {
                         </span>
                     </div>
 
-                    <div data-stagger className="link-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {/* 响应式列数：手机 2 列（卡片已按 175px 收窄）→ 平板 768 起 4 列 → 桌面仍 4 列 */}
+                    <div data-stagger className="link-grid grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
                         {links.map((link) => (
                             <LinkCard key={link.id} link={link} />
                         ))}

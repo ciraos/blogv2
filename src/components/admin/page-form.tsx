@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { MarkdownEditor } from "@/components/admin/markdown-editor";
 import { Button } from "@/components/ui/button";
+import { RequiredMark } from "@/components/ui/required-mark";
 import { useConfirm } from "@/components/confirm-provider";
 import { Input } from "@/components/ui/input";
 import {
@@ -119,12 +120,22 @@ function SettingCard({ title, children }: { title: string; children: React.React
     );
 }
 
-/** 单个输入行：label + 控件（与文章编辑器右栏同一套节奏） */
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+/** 单个输入行：label + 控件（与文章编辑器右栏同一套节奏）；`required` 只加红 *，不改变控件行为 */
+function Field({
+    label,
+    hint,
+    required,
+    children,
+}: {
+    label: string;
+    hint?: string;
+    required?: boolean;
+    children: React.ReactNode;
+}) {
     return (
         <label className="block">
             <span className="mb-1 block text-xs text-muted-foreground">
-                {label}
+                {required && <RequiredMark />}{label}
                 {hint && <span className="ml-1 opacity-70">{hint}</span>}
             </span>
             {children}
@@ -444,7 +455,7 @@ export function PageForm({ mode, pageId }: { mode: Mode; pageId?: string }) {
                             }`}
                         >
                             <SettingCard title="页面设置">
-                                <Field label="路径" hint="（必填）">
+                                <Field label="路径" required>
                                     <Input
                                         value={form.path}
                                         onChange={(e) => set("path", e.target.value)}

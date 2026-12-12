@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -39,6 +39,7 @@ import {
     type MembershipPlan,
     type UserMembership,
 } from "@/lib/api-membership";
+import { RequiredMark } from "@/components/ui/required-mark";
 
 /**
  * 会员管理 —— 已接真接口（PRO 模块）。
@@ -752,7 +753,7 @@ export function MembershipsManager() {
                         <div className="space-y-3">
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block">
-                                    <span className="mb-1 block text-xs font-medium text-muted-foreground">方案名称（必填）</span>
+                                    <span className="mb-1 block text-xs font-medium text-muted-foreground"><RequiredMark />方案名称</span>
                                     <Input
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -777,7 +778,7 @@ export function MembershipsManager() {
                             </div>
                             <div className="grid grid-cols-3 gap-3">
                                 <label className="block">
-                                    <span className="mb-1 block text-xs font-medium text-muted-foreground">价格（元/必填）</span>
+                                    <span className="mb-1 block text-xs font-medium text-muted-foreground"><RequiredMark />价格（元）</span>
                                     <Input
                                         type="number"
                                         min={0}

@@ -626,6 +626,11 @@ export interface AdminLinkListParams {
     pageSize?: number;
     /** 网站名称模糊搜索（后端字段为 name；无 keyword 参数） */
     name?: string;
+    /**
+     * 网址模糊搜索（后端字段为 url，实测 `?url=undf` 命中 `https://undf.top`）。
+     * 后端把 name 与 url 当两个独立过滤条件、同时传是取交集，所以调用方只能二选一。
+     */
+    url?: string;
     /** 后端枚举：PENDING / APPROVED / REJECTED / INVALID */
     status?: string;
     category_id?: number | string;

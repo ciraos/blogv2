@@ -5720,3 +5720,19 @@ html[data-loaded="true"] #initial-loader {
         stroke-dasharray: 126;
     }
 }
+
+/* ===================== sonner toast：宽度跟随内容 =====================
+ * sonner 默认把每条 toast 固定成 --width（356px）宽：像「已复制」「已保存」这种
+ * 几个字的提示也会拖出一条空荡荡的长条。这里把**条目**改成 max-content ——
+ * 短提示就是窄条，长提示到 356px 才换行；移动端至少留出左右各 1rem。
+ * 容器仍保持 sonner 自己的 356px 轨道，只把里面的条目右对齐。
+ * 只改宽度，不碰 sonner 自己的动画、层级与配色。 */
+[data-sonner-toast] {
+    width: max-content !important;
+    max-width: min(356px, calc(100vw - 2rem));
+}
+
+/* 右侧列：条目的右边缘对齐（宽度不一也不会参差到容器左边） */
+[data-sonner-toaster][data-x-position="right"] {
+    align-items: flex-end;
+}

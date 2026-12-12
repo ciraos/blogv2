@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -48,6 +48,7 @@ import type {
 } from "@/types/moments";
 import { cn } from "@/lib/utils";
 import { ACTION_TONE } from "@/lib/action-tones";
+import { RequiredMark } from "@/components/ui/required-mark";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 const DEFAULT_PAGE_SIZE = 10;
@@ -877,13 +878,15 @@ function MomentEditorDialog({
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <label className="block">
                             <span className="mb-1 block text-xs font-medium text-muted-foreground">
-                                文章标题（必填）
+                                <RequiredMark />
+                                文章标题
                             </span>
                             <Input value={form.post_title} onChange={(e) => set("post_title", e.target.value)} />
                         </label>
                         <label className="block">
                             <span className="mb-1 block text-xs font-medium text-muted-foreground">
-                                文章链接（必填）
+                                <RequiredMark />
+                                文章链接
                             </span>
                             <Input
                                 value={form.post_url}

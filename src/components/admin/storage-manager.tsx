@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { AdminFilterBar } from "@/components/admin/filter-bar";
 import { AdminEmptyState } from "@/components/admin/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RequiredMark } from "@/components/ui/required-mark";
 import { PaginationControls } from "@/components/pagination-controls";
 import {
     Select,
@@ -226,17 +227,22 @@ function ConfirmDialog({
 function FormRow({
     label,
     description,
+    required,
     children,
     wide,
 }: {
     label: string;
     description?: string;
+    /** 只在标签后加一个红 *（是否真的必填仍以后端为准） */
+    required?: boolean;
     children: React.ReactNode;
     wide?: boolean;
 }) {
     return (
         <div className={`space-y-1.5 ${wide ? "sm:col-span-2" : ""}`}>
-            <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
+            <Label className="text-xs font-medium text-muted-foreground">
+                {required && <RequiredMark />}{label}
+            </Label>
             {children}
             {description && <p className="text-xs text-muted-foreground/80">{description}</p>}
         </div>
@@ -422,7 +428,8 @@ function CreatePolicyDialog({
 
                     {isCloud && (
                         <FormRow
-                            label={needsCdnDomain ? "访问域名（七牛必填）" : "CDN 加速域名（可选）"}
+                            label={needsCdnDomain ? "访问域名" : "CDN 加速域名（可选）"}
+                            required={needsCdnDomain}
                             description="填写完整的访问地址，用于替换文件 URL 中的主机名"
                             wide
                         >

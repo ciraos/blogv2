@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -48,6 +48,7 @@ import {
     type CommentImportResult,
 } from "@/lib/api-comments-io";
 import type { AdminComment, CommentStatus } from "@/types/comments";
+import { RequiredMark } from "@/components/ui/required-mark";
 
 const PAGE_SIZE = 10;
 
@@ -807,7 +808,9 @@ export function CommentsManager() {
                         <div className="space-y-3">
                             <label className="block">
                                 <span className="mb-1 block text-xs font-medium text-muted-foreground">
-                                    评论内容（Markdown，必填，最多 1000 字）
+                                    <RequiredMark />
+                                    评论内容
+                                    （Markdown，最多 1000 字）
                                 </span>
                                 <textarea
                                     value={form.content}

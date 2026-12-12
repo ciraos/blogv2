@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { RequiredMark } from "@/components/ui/required-mark";
 import { Input } from "@/components/ui/input";
 import {
     Select,
@@ -153,54 +154,56 @@ export function LinkCreateButton() {
                         <div className="space-y-3">
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block">
-                                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                        <Type className="size-3.5" />
-                                        名称（必填）
+                                    <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                        <RequiredMark />
+                                        <Type className="mr-1 size-3.5" />
+                                        名称
                                     </span>
                                     <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                                 </label>
                                 <label className="block">
-                                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                        <Globe className="size-3.5" />
-                                        网站地址（必填）
+                                    <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                        <RequiredMark />
+                                        <Globe className="mr-1 size-3.5" />
+                                        网站地址
                                     </span>
                                     <Input value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://…" />
                                 </label>
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block">
-                                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                        <ImageIcon className="size-3.5" />
+                                    <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                        <ImageIcon className="mr-1 size-3.5" />
                                         头像地址
                                     </span>
                                     <Input value={form.logo} onChange={(e) => setForm({ ...form, logo: e.target.value })} />
                                 </label>
                                 <label className="block">
-                                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                        <AlignLeft className="size-3.5" />
+                                    <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                        <AlignLeft className="mr-1 size-3.5" />
                                         描述
                                     </span>
                                     <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
                                 </label>
                             </div>
                             <label className="block rounded-lg border border-border/60 bg-muted/40 px-3 py-3">
-                                <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                    <Rss className="size-3.5" />
+                                <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                    <Rss className="mr-1 size-3.5" />
                                     RSS 地址（可选）
                                 </span>
                                 <Input value={form.rss} onChange={(e) => setForm({ ...form, rss: e.target.value })} placeholder="https://…/feed.xml" />
                             </label>
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block">
-                                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                        <Camera className="size-3.5" />
+                                    <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                        <Camera className="mr-1 size-3.5" />
                                         网站快照（可选）
                                     </span>
                                     <Input value={form.siteshot} onChange={(e) => setForm({ ...form, siteshot: e.target.value })} placeholder="https://…" />
                                 </label>
                                 <label className="block">
-                                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                        <Mail className="size-3.5" />
+                                    <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                        <Mail className="mr-1 size-3.5" />
                                         联系邮箱
                                     </span>
                                     <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" />
@@ -208,8 +211,9 @@ export function LinkCreateButton() {
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block">
-                                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                        <BadgeCheck className="size-3.5" />
+                                    <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                        <RequiredMark />
+                                        <BadgeCheck className="mr-1 size-3.5" />
                                         状态
                                     </span>
                                     <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
@@ -226,8 +230,9 @@ export function LinkCreateButton() {
                                     </Select>
                                 </label>
                                 <label className="block">
-                                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                        <FolderOpen className="size-3.5" />
+                                    <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                        <RequiredMark />
+                                        <FolderOpen className="mr-1 size-3.5" />
                                         分类
                                     </span>
                                     <Select value={form.category_id} onValueChange={(v) => setForm({ ...form, category_id: v })}>
@@ -247,8 +252,8 @@ export function LinkCreateButton() {
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block">
-                                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                        <Tag className="size-3.5" />
+                                    <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                        <Tag className="mr-1 size-3.5" />
                                         标签
                                     </span>
                                     <Select value={form.tag_id} onValueChange={(v) => setForm({ ...form, tag_id: v })}>
@@ -266,8 +271,8 @@ export function LinkCreateButton() {
                                     </Select>
                                 </label>
                                 <label className="block">
-                                    <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                        <ArrowUpDown className="size-3.5" />
+                                    <span className="mb-1 flex items-center text-xs font-medium text-muted-foreground">
+                                        <ArrowUpDown className="mr-1 size-3.5" />
                                         排序权重
                                     </span>
                                     <Input
