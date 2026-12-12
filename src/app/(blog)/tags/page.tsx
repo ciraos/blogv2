@@ -1,7 +1,8 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PagedArticleList } from "@/components/(blog)/paged-article-list";
+import { PageMasthead } from "@/components/(blog)/page-masthead";
 import { PageWithSidebar } from "@/components/(blog)/page-with-sidebar";
 
 import { getPublicArticlesApi } from "@/lib/api";
@@ -37,12 +38,17 @@ export default async function Tags({ searchParams }: { searchParams: Promise<Tag
         return (
             <PageWithSidebar>
                 <div className="w-full space-y-4">
-                    <div className="flex items-baseline justify-between gap-4">
-                        <h1 className="editorial-serif text-3xl font-bold tracking-tight">标签：# {name}</h1>
-                        <Link href="/tags" className="shrink-0 text-sm text-muted-foreground hover:underline">
-                            ← 全部标签
-                        </Link>
-                    </div>
+                    <PageMasthead
+                        eyebrow="标签"
+                        title={`# ${name}`}
+                        description={`带「${name}」标签的全部文章。`}
+                        meta={`共 ${total} 篇`}
+                        actions={
+                            <Link href="/tags" className="text-sm text-muted-foreground hover:underline">
+                                ← 全部标签
+                            </Link>
+                        }
+                    />
                     <PagedArticleList
                         articles={list}
                         total={total}
@@ -62,7 +68,12 @@ export default async function Tags({ searchParams }: { searchParams: Promise<Tag
 
     return (
         <div className="w-full space-y-6">
-            <h1 className="editorial-serif text-3xl font-bold tracking-tight">全部标签</h1>
+            <PageMasthead
+                eyebrow="标签"
+                title="全部标签"
+                description="按标签汇总的文章入口，点标签名看该标签下的全部文章。"
+                meta={`${tags.length} 个标签`}
+            />
             {tags.length === 0 ? (
                 <EmptyState icon={TagsIcon} title="暂无标签" description="给文章打上标签后，这里会自动汇总。" />
             ) : (

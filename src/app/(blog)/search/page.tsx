@@ -1,8 +1,9 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 
 import { NumberedPagination } from "@/components/(blog)/numbered-pagination";
+import { PageMasthead } from "@/components/(blog)/page-masthead";
 import { PageWithSidebar } from "@/components/(blog)/page-with-sidebar";
 import { highlightText } from "@/components/(blog)/search-highlight";
 
@@ -92,7 +93,11 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
         return (
             <PageWithSidebar>
                 <div className="w-full space-y-6">
-                    <h1 className="editorial-serif text-3xl font-bold tracking-tight">搜索</h1>
+                    <PageMasthead
+                        eyebrow="检索"
+                        title="搜索"
+                        description="可以搜文章标题、正文、页面内容。"
+                    />
                     <EmptyState
                         icon={SearchIcon}
                         title="输入关键词开始搜索"
@@ -120,12 +125,12 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
     return (
         <PageWithSidebar>
             <div className="w-full space-y-6">
-                <header>
-                    <h1 className="editorial-serif text-3xl font-bold tracking-tight">搜索</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        关键词「{q}」共找到 {total} 条结果
-                    </p>
-                </header>
+                <PageMasthead
+                    eyebrow="检索"
+                    title="搜索"
+                    description={`关键词「${q}」的搜索结果。`}
+                    meta={`共 ${total} 条`}
+                />
 
                 {errorMessage ? (
                     <EmptyState

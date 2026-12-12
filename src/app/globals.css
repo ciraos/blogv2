@@ -1,10 +1,14 @@
-/* 全站字体「站酷快乐体」（ZCOOL KuaiLe，OFL 免费商用）—— 已自托管：
-   public/fonts/zcool-kuaile/ 下是 93 个 unicode-range 分片（合计约 1MB），
-   src/app/zcool-kuaile.css 是本地的 @font-face 表（由 scripts/mirror-zcool-kuaile.mjs 生成，
-   跑 `pnpm fonts:mirror` 可重新镜像），不再依赖 Google Fonts。
-   注意：必须放在所有 @import 的最前面 —— 下面 `@import "./iconfont.css"` 会被 PostCSS 内联成规则，
-   排在它后面的 @import 就成了「import 跟在普通规则之后」，直接报 Parsing CSS source code failed。 */
-@import "./zcool-kuaile.css";
+/* 字体：正文/UI 走系统无衬线，标题/刊头走衬线（--font-editorial），代码走等宽。
+ *
+ * 曾经的「站酷快乐体」已下线（2026-12）：它是圆润卡通体，以前被套用在全站 UI 上，
+ * 反馈是「字体不好看 / 读着累」。资源没有删（public/fonts/zcool-kuaile/ 93 个分片、约 1MB，
+ * 以及 src/app/zcool-kuaile.css 的 @font-face 表）；要回退只需把下面这行 @import 恢复，
+ * 并把 --font-display 改回 "ZCOOL KuaiLe"。
+ *
+ * @import 必须放在所有规则之前：`@import "./iconfont.css"` 会被 PostCSS 内联成规则，
+ * 排在它后面的 @import 就成了「import 跟在普通规则之后」，直接报 Parsing CSS source code failed。 */
+/* 站酷快乐体：已下线，如需回退把下一行取消注释 */
+/* @import "./zcool-kuaile.css"; */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -78,8 +82,10 @@
   --font-base-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
     "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
     "Noto Color Emoji";
-  /* 展示字体（标题/全站 UI 用）：站酷快乐体，圆润可爱；回退走系统字体。 */
-  --font-display: "ZCOOL KuaiLe", var(--font-base-stack);
+  /* 展示字体（标题 / 刊头 / 正文小标题）：衬线体，编辑部纸刊的调子；
+     以前是站酷快乐体（圆润卡通），全站套用后被说"字体不好看"，去掉。
+     正文与 UI 仍然走 --font-base-stack（系统无衬线），长文更好读。 */
+  --font-display: var(--font-editorial);
   /* 等宽字体栈（代码块 / kbd / 快捷键等）。同样只在 :root 定义一次，
      供 @theme 的 --font-mono 以及下方各处 var(--font-mono-stack, …) 引用。 */
   --font-mono-stack: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
@@ -715,18 +721,22 @@ body {
 }
 
 /* ---------- 全站字体（展示体）----------
- * 前台所有文字默认用站酷快乐体（--font-display），例外只有三类，都是「可读性/功能优先」：
- *   · 文章正文 / 评论正文：长文用花体读着累，保持原字体栈（Georgia 衬线 + 中文系统字体）
- *   · 表单控件：输入时字宽跳动，体验很差
- *   · 代码：必须等宽
+ * 字体分工：
+ *   · 正文 / UI：系统无衬线（--font-base-stack），长文与表单都好读
+ *   · 标题 / 刊头 / 正文小标题：衬线（--font-editorial，见 .editorial-serif）
+ *   · 代码：等宽
  * 作用域挂在 #CIRAOS 上（(blog) 布局的根节点），后台 /admin 不受影响。 */
 #CIRAOS {
-  font-family: var(--font-display);
-  letter-spacing: 0.01em;
+  /* 全站正文/UI 用系统无衬线（PingFang / 微软雅黑 / Segoe），只有标题再用衬线 ——
+     见 .editorial-serif 与下面的 .post-title 规则。 */
+  font-family: var(--font-base-stack);
+  letter-spacing: 0;
 }
 
 #CIRAOS .article-body {
-  font-family: Georgia, "Times New Roman", var(--font-base-stack);
+  /* 正文统一无衬线：以前是 Georgia + 中文无衬线的混排，英文衬线/中文黑体并置看起来"不是一种字"。
+     标题仍走衬线（见 .post-title / 正文小标题规则）。 */
+  font-family: var(--font-base-stack);
   letter-spacing: 0;
 }
 
@@ -744,7 +754,7 @@ body {
   letter-spacing: 0;
 }
 
-/* 正文里的小标题、文章大标题、横幅标题仍然用展示体（它们被上面 .article-body 的字体栈继承了） */
+/* 正文里的小标题、文章大标题、横幅标题用衬线（它们被上面 .article-body 的字体栈继承了） */
 .post-title,
 .article-body :is(h1, h2, h3, h4),
 [data-page-banner] [data-banner-title] {

@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { CommentAvatar } from "@/components/(blog)/comment-avatar";
 import { NumberedPagination } from "@/components/(blog)/numbered-pagination";
+import { PageMasthead } from "@/components/(blog)/page-masthead";
 
 import { ApiError, getLatestCommentsApi, type RecentComment } from "@/lib/api";
 import { resolveCommentAvatar, type GravatarConfig } from "@/lib/avatar";
@@ -67,7 +68,7 @@ function CommentRow({ comment, gravatar }: { comment: RecentComment; gravatar?: 
             </div>
 
             {/* 评论内容 */}
-            <p className="mt-2.5 text-sm leading-relaxed text-foreground">
+            <p className="mt-2.5 text-sm leading-relaxed break-words text-foreground">
                 {comment.content || stripHtml(comment.content_html)}
             </p>
 
@@ -113,7 +114,11 @@ export default async function RecentComments({ searchParams }: { searchParams: P
     if (!data || data.list.length === 0) {
         return (
             <div className="w-full space-y-6">
-                <h1 className="editorial-serif text-3xl font-bold tracking-tight">最近评论</h1>
+                <PageMasthead
+                    eyebrow="互动"
+                    title="最近评论"
+                    description="全站最新的留言与回复，按时间倒序。"
+                />
                 <EmptyState
                     icon={MessageCircle}
                     title={errorMessage ? "暂时无法获取内容" : "暂无评论，来抢沙发吧"}
@@ -127,10 +132,12 @@ export default async function RecentComments({ searchParams }: { searchParams: P
 
     return (
         <div className="w-full space-y-6">
-            <header>
-                <h1 className="editorial-serif text-3xl font-bold tracking-tight">最近评论</h1>
-                <p className="mt-1 text-sm text-muted-foreground">全站最新 {data.total} 条评论</p>
-            </header>
+            <PageMasthead
+                eyebrow="互动"
+                title="最近评论"
+                description="全站最新的留言与回复，按时间倒序。"
+                meta={`共 ${data.total} 条`}
+            />
 
             <div className="space-y-3">
                 {data.list.map((comment) => (

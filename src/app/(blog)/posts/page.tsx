@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PageMasthead } from "@/components/(blog)/page-masthead";
 import { PagedArticleList } from "@/components/(blog)/paged-article-list";
 import { PageWithSidebar } from "@/components/(blog)/page-with-sidebar";
 
@@ -27,13 +28,21 @@ export default async function Posts({ searchParams }: { searchParams: Promise<{ 
 
     return (
         <PageWithSidebar>
-            <PagedArticleList
-                articles={list}
-                total={total}
-                page={page}
-                pageSize={pageSize}
-                makePageHref={(p) => `/posts?page=${p}`}
-            />
+            <div className="w-full">
+                <PageMasthead
+                    eyebrow="全部文章"
+                    title="文章"
+                    description="按时间倒序排的全部文章，慢慢翻。"
+                    meta={`共 ${total} 篇`}
+                />
+                <PagedArticleList
+                    articles={list}
+                    total={total}
+                    page={page}
+                    pageSize={pageSize}
+                    makePageHref={(p) => `/posts?page=${p}`}
+                />
+            </div>
         </PageWithSidebar>
     )
 }

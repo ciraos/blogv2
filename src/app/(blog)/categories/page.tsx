@@ -1,7 +1,8 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PagedArticleList } from "@/components/(blog)/paged-article-list";
+import { PageMasthead } from "@/components/(blog)/page-masthead";
 import { PageWithSidebar } from "@/components/(blog)/page-with-sidebar";
 
 import { getPublicArticlesApi } from "@/lib/api";
@@ -37,12 +38,17 @@ export default async function Categories({ searchParams }: { searchParams: Promi
         return (
             <PageWithSidebar>
                 <div className="w-full space-y-4">
-                    <div className="flex items-baseline justify-between gap-4">
-                        <h1 className="editorial-serif text-3xl font-bold tracking-tight">分类：{name}</h1>
-                        <Link href="/categories" className="shrink-0 text-sm text-muted-foreground hover:underline">
-                            ← 全部分类
-                        </Link>
-                    </div>
+                    <PageMasthead
+                        eyebrow="分类"
+                        title={name}
+                        description={`「${name}」分类下的全部文章。`}
+                        meta={`共 ${total} 篇`}
+                        actions={
+                            <Link href="/categories" className="text-sm text-muted-foreground hover:underline">
+                                ← 全部分类
+                            </Link>
+                        }
+                    />
                     <PagedArticleList
                         articles={list}
                         total={total}
@@ -62,7 +68,12 @@ export default async function Categories({ searchParams }: { searchParams: Promi
 
     return (
         <div className="w-full space-y-6">
-            <h1 className="editorial-serif text-3xl font-bold tracking-tight">全部分类</h1>
+            <PageMasthead
+                eyebrow="分类"
+                title="全部分类"
+                description="按分类汇总的文章入口，点分类名看该分类下的全部文章。"
+                meta={`${categories.length} 个分类`}
+            />
             {categories.length === 0 ? (
                 <EmptyState icon={FolderOpen} title="暂无分类" description="给文章设置分类后，这里会自动汇总。" />
             ) : (

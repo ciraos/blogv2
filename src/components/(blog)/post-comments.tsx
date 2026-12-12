@@ -589,17 +589,22 @@ export function PostComments({ targetPath, comments = [], author = null }: PostC
         setAnonDialogOpen(false);
     }
 
-    /** 提交成功后重新拉取评论列表（经同源代理，后端不开放 CORS） */
-    async function refetchComments() {
+    /** 提交成功后重新拉取评论列表（经同源代理，后端不开放 CORS）；返回最新列表，便于判断新评论是否已发布 */
+    async function refetchComments(): Promise<CommentWithChildren[] | null> {
         try {
             const res = await fetch(
                 `/api/public/comments?target_path=${encodeURIComponent(targetPath)}`,
                 { cache: "no-store" }
             );
             const json = (await res.json()) as { data?: CommentWithChildren[] };
-            if (res.ok && json?.data) setCommentList(json.data);
+            if (res.ok && json?.data) {
+                setCommentList(json.data);
+                return json.data;
+            }
+            return null;
         } catch {
             // 静默失败：下次进入或刷新时自然恢复
+            return null;
         }
     }
 
@@ -632,7 +637,7 @@ export function PostComments({ targetPath, comments = [], author = null }: PostC
         // 引用块放在正文最前面（Markdown 引用），发出去后所有人可见，能看出评论的是哪条内容
         const finalContent = quoteText ? `> ${quoteText}\n\n${content.trim()}` : content.trim();
         try {
-            await submitCommentApi({
+            const created = (await submitCommentApi({
                 target_path: targetPath,
                 nickname: nickname.trim(),
                 email: email.trim() || undefined,
@@ -642,8 +647,24 @@ export function PostComments({ targetPath, comments = [], author = null }: PostC
                 // 回复态：parent_id 挂到顶层父评论，reply_to_id 指向被回复的那条
                 parent_id: replyTarget?.parentId,
                 reply_to_id: replyTarget?.replyToId,
-            });
-            toast.success(replyTarget ? `回复 @${replyTarget.nickname} 成功` : "评论发表成功");
+            })) as { id?: string } | null;
+
+            // 后台可能把评论置为「待审核」（status=2）：这种评论不会出现在公开列表里。
+            // 重新拉一次列表，若刚发的 id 不在其中，就明确告诉用户「审核后显示」，
+            // 而不是让 TA 以为发失败了（/link 页那条就是这么没显示的）。
+            const list = await refetchComments();
+            const createdId = created?.id;
+            const visible = !createdId
+                ? true
+                : (list ?? []).some(
+                      (item) =>
+                          item.id === createdId || (item.children ?? []).some((child) => child.id === createdId)
+                  );
+            if (visible) {
+                toast.success(replyTarget ? `回复 @${replyTarget.nickname} 成功` : "评论发表成功");
+            } else {
+                toast.info("评论已提交，审核通过后显示");
+            }
             // 记住昵称 / 邮箱 / 网址：下次在任意评论区自动回填（匿名评论为随机身份，不覆盖已存信息）
             // 登录态的三项来自账号，不写入本地记忆（避免账号邮箱留痕到未登录的表单里）
             if (!anonActive && !loggedIn) saveStoredAuthor(nickname.trim(), email.trim(), website.trim());
@@ -653,8 +674,6 @@ export function PostComments({ targetPath, comments = [], author = null }: PostC
             setReplyTarget(null);
             // 清掉引用，避免下一条评论继续带上同一条引用
             setQuoteText("");
-            // 重新拉取评论列表，让新评论出现在评论区
-            await refetchComments();
         } catch (err) {
             const msg = err instanceof ApiError ? err.message : "评论发表失败，请稍后重试";
             toast.error(msg);

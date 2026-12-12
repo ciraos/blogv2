@@ -163,6 +163,19 @@ export function maskCodeRegions(md: string): string {
     let open: { start: number; length: number } | null = null;
     let m: RegExpExecArray | null;
     while ((m = runRe.exec(masked))) {
+        /**
+         * 反斜杠转义的反引号（`\``）不是行内代码定界符。
+         *
+         * 实测（2026-12-12，演示文章 TpKa 的「说明」里写了 `\`\`\``）：一个反斜杠转义三个连续反引号
+         * 会贡献 3 个「奇数个」单反引号 run，配对逻辑把它当成「行内代码开引号」，
+         * 于是从那里一直屏蔽到全文结束 —— 后面的 `:::` 全被抹成空格，
+         * splitSegmentedBlocks 的块永远等不到收尾，聊天框之后的内容整段掉进块里。
+         * 判定按原文数**连续奇数个**反斜杠（偶数个说明反斜杠自己也被转义了）。
+         */
+        let slashes = 0;
+        for (let p = m.index - 1; p >= 0 && md[p] === "\\"; p -= 1) slashes += 1;
+        if (slashes % 2 === 1) continue;
+
         if (!open) {
             open = { start: m.index, length: m[0].length };
         } else if (m[0].length === open.length) {

@@ -1,7 +1,8 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PagedArticleList } from "@/components/(blog)/paged-article-list";
+import { PageMasthead } from "@/components/(blog)/page-masthead";
 import { PageWithSidebar } from "@/components/(blog)/page-with-sidebar";
 
 import { getPublicArticlesApi } from "@/lib/api";
@@ -67,13 +68,23 @@ export default async function Archives({ searchParams }: { searchParams: Promise
         return (
             <PageWithSidebar>
                 <div className="w-full space-y-8">
-                    <h1 className="editorial-serif text-3xl font-bold tracking-tight">归档</h1>
+                    <PageMasthead
+                        eyebrow="全部文章"
+                        title="归档"
+                        description="按年份与月份归档的全部文章，从最近的一篇往回翻。"
+                        meta={`共 ${withArticles.reduce((sum, item) => sum + item.articles.length, 0)} 篇 · ${years.length} 年`}
+                        toc={years.map((group) => ({
+                            href: `#archive-${group.year}`,
+                            label: `${group.year} 年`,
+                            count: group.months.reduce((sum, month) => sum + month.articles.length, 0),
+                        }))}
+                    />
                     {years.length === 0 ? (
                         <EmptyState icon={Archive} title="暂无归档" description="有文章之后这里会按年份列出全部归档。" />
                     ) : (
                         <div className="space-y-8">
                             {years.map((group) => (
-                                <section key={group.year}>
+                                <section key={group.year} id={`archive-${group.year}`}>
                                     {/* 年份节点 */}
                                     <h2 className="editorial-serif flex items-center gap-2.5 text-xl font-bold">
                                         <span className="h-3 w-px shrink-0 bg-primary" aria-hidden="true" />
