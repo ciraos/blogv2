@@ -1,0 +1,80 @@
+/* ============================================================================
+ * 线上正文样式修复补丁
+ *
+ * 用法：整段追加到线上前端的**全局样式表末尾**（或用 <style> 内联注入），
+ *      不需要重新构建，改完 Ctrl+F5 强刷即可生效。
+ *
+ * 适用对象：ANHEYU 官方前端构建产物。它的正文容器 class 形如
+ *      .PostContent-module__a-yh2a__postContent
+ *   哈希每次构建都会变，所以下面统一用 [class*="_postContent"] 匹配，不写死哈希。
+ *
+ * 两个问题各自独立，可以只取一段。
+ * ==========================================================================*/
+
+/* ----------------------------------------------------------------------------
+ * 1. tabs 选中态要看得出来
+ *
+ * 症状：选中的 tab 和没选中的长得一样，看着像"tabs 没有样式"。
+ * 原因（实测）：原样式只给选中态改 border-color，而强调色来自**文章主色**
+ *      --primary-color，这个值是从封面图自动取的（本篇 = #d1cad7 灰紫）。
+ *      灰底 + 灰边 = 和未选中几乎无差别。
+ * 修法：选中态改成实心填充 + 白字，用文章自己的主色，肉眼立刻可辨。
+ * --------------------------------------------------------------------------*/
+[class*="_postContent"] .tabs > .nav-tabs > .tab.active {
+  color: #fff !important;
+  background: var(--primary-color, var(--primary)) !important;
+  border-color: var(--primary-color, var(--primary)) !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. 通用链接规则别把按钮 / 链接卡压成纯文字
+ *
+ * 症状：正文里 {btn} 按钮变成"带下划线的文字链接"——
+ *      实测 padding 被压成 0 .2rem（3.2px），而正常应该是 8px 16px。
+ * 原因：PostContent.module.css 里有一条
+ *      .postContent :global(a) { padding: 0 .2rem !important; ... }
+ *      它没有排除组件类，而 .btn-anzhiyu 自己的 `padding: 8px 16px` **没有 !important**，
+ *      于是被压掉。它下面的 :hover 版本早就排除了这三个类，基础规则漏了，属同一处疏漏。
+ * 永久修法（能重新构建时，改源码更干净）：给那条规则加
+ *      :not(.btn-anzhiyu):not(.btn-item):not(.anzhiyu-tag-link):not(.tag-Link)
+ * 这里给的是等价的运行时覆盖。
+ * --------------------------------------------------------------------------*/
+[class*="_postContent"] a.btn-anzhiyu,
+[class*="_postContent"] a.btn-item {
+  padding: 8px 16px !important;
+  color: #fff !important;
+  background: var(--btn-color, var(--primary-color, var(--primary))) !important;
+  border: 2px solid var(--btn-color, var(--primary-color, var(--primary))) !important;
+  border-radius: 8px !important;
+  text-decoration: none !important;
+}
+
+[class*="_postContent"] a.btn-anzhiyu:hover,
+[class*="_postContent"] a.btn-item:hover {
+  background: var(--btn-hover, var(--primary-op-deep, var(--primary-color, var(--primary)))) !important;
+  border-color: var(--btn-hover, var(--primary-op-deep, var(--primary-color, var(--primary)))) !important;
+}
+
+/* 大号按钮 */
+[class*="_postContent"] a.btn-anzhiyu.btn-larger {
+  padding: 12px 24px !important;
+  font-size: 1.1rem !important;
+}
+
+/* 描边按钮：透明底 + 主色文字 */
+[class*="_postContent"] a.btn-anzhiyu.btn-outline {
+  color: var(--btn-color, var(--primary-color, var(--primary))) !important;
+  background: transparent !important;
+  border: 2px solid var(--btn-color, var(--primary-color, var(--primary))) !important;
+}
+[class*="_postContent"] a.btn-anzhiyu.btn-outline:hover {
+  color: #fff !important;
+  background: var(--btn-color, var(--primary-color, var(--primary))) !important;
+}
+
+/* 链接卡（{linkcard}）的 <a> 只有 .tag-Link 这个类，.anzhiyu-tag-link 是它的父级 */
+[class*="_postContent"] a.tag-Link {
+  padding: 0.5rem 1rem !important;
+  border-bottom: 1px solid var(--border, #e3e8f7) !important;
+  text-decoration: none !important;
+}

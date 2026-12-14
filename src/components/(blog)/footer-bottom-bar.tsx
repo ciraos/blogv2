@@ -48,7 +48,7 @@ export async function FooterBottomBar({ owner, bar, icpNumber, policeRecordNumbe
                         <p className="text-sm">
                             ©{yearRange} By{" "}
                             {authorLink ? (
-                                <Link href={authorLink} className="font-medium transition-colors hover:text-primary">
+                                <Link href={authorLink} className="footer-link font-medium transition-colors hover:text-primary">
                                     {authorName}
                                 </Link>
                             ) : (
@@ -65,7 +65,7 @@ export async function FooterBottomBar({ owner, bar, icpNumber, policeRecordNumbe
                                     target="_blank"
                                     rel="noreferrer"
                                     title="前往全国互联网安全管理服务平台的备案信息查询页面"
-                                    className="inline-flex items-center gap-1 transition-colors hover:text-primary"
+                                    className="footer-record inline-flex items-center gap-1 transition-colors hover:text-primary"
                                 >
                                     {policeRecordIcon && (
                                         // 公安备案图标来自站点配置的外链，尺寸固定 14px（官方同款）
@@ -82,7 +82,7 @@ export async function FooterBottomBar({ owner, bar, icpNumber, policeRecordNumbe
                                     target="_blank"
                                     rel="noreferrer"
                                     title="前往工业和信息化部政务服务平台的备案信息查询页面"
-                                    className="transition-colors hover:text-primary"
+                                    className="footer-record transition-colors hover:text-primary"
                                 >
                                     {icpNumber}
                                 </Link>
@@ -103,7 +103,7 @@ export async function FooterBottomBar({ owner, bar, icpNumber, policeRecordNumbe
                                 key={`${item.text}-${item.link}`}
                                 href={item.link}
                                 {...(isExternal ? { target: "_blank", rel: "noreferrer" } : {})}
-                                className="text-sm font-medium transition-colors hover:text-primary"
+                                className="footer-link text-sm font-medium transition-colors hover:text-primary"
                             >
                                 {item.text}
                             </Link>
@@ -117,7 +117,7 @@ export async function FooterBottomBar({ owner, bar, icpNumber, policeRecordNumbe
                             rel="noreferrer"
                             aria-label="CC BY-NC-ND 4.0 协议"
                             title="CC BY-NC-ND 4.0 协议"
-                            className="inline-flex items-center gap-0.5 text-muted-foreground transition-colors hover:text-primary"
+                            className="footer-link inline-flex items-center gap-0.5 px-1.5 py-1 text-muted-foreground transition-colors hover:text-primary"
                         >
                             <CcBadge kind="cc" />
                             <CcBadge kind="by" />

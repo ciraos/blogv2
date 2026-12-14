@@ -48,7 +48,7 @@ export function AiPodcastButton({
 
     const label = buttonText?.trim() || "AI 播客";
     // 官方存的是 iconify 名（默认 ri:mic-fill），本项目没有那套图标源 → 统一退化为 lucide 的 Mic，
-    // 与 blog-sidebar 的 DocLinkIcon 同一处理原则（不引新依赖）。
+    // 不为一个图标引新依赖。
     void buttonIcon;
 
     return (

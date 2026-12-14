@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { PostComments } from "@/components/(blog)/post-comments";
 import { PageWithSidebar } from "@/components/(blog)/page-with-sidebar";
-import { getCommentsWithChildrenApi, getPublicPageApi } from "@/lib/api";
+import { getCommentsPageApi, getPublicPageApi } from "@/lib/api";
 import { getCommentAuthor } from "@/lib/comment-author";
 import { generateBlogMetadata } from "@/lib/seo";
 
@@ -61,10 +61,10 @@ export default async function CustomPage({ params }: CustomPageProps) {
     }
 
     // show_comment 为真才挂评论区
-    let comments: Awaited<ReturnType<typeof getCommentsWithChildrenApi>> = [];
+    let commentPage: Awaited<ReturnType<typeof getCommentsPageApi>> = { list: [], total: 0, page: 1, pageSize: 20 };
     if (page.show_comment) {
         try {
-            comments = await getCommentsWithChildrenApi(page.path);
+            commentPage = await getCommentsPageApi(page.path);
         } catch {
             // 忽略，评论区显示空态
         }
@@ -93,7 +93,8 @@ export default async function CustomPage({ params }: CustomPageProps) {
             {page.show_comment && (
                 <PostComments
                     targetPath={page.path}
-                    comments={comments}
+                    comments={commentPage.list}
+                    total={commentPage.total}
                     author={await getCommentAuthor()}
                 />
             )}

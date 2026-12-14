@@ -11,7 +11,7 @@ import { PageBanner } from "@/components/(blog)/page-banner";
 import { PostComments } from "@/components/(blog)/post-comments";
 import { PageWithSidebar } from "@/components/(blog)/page-with-sidebar";
 
-import { ApiError, getCommentsWithChildrenApi, getPublicMomentsApi } from "@/lib/api";
+import { ApiError, getCommentsPageApi, getPublicMomentsApi } from "@/lib/api";
 import { getCommentAuthor } from "@/lib/comment-author";
 import { generateBlogMetadata } from "@/lib/seo";
 import { getSiteConfigs } from "@/lib/site-config";
@@ -87,7 +87,7 @@ export default async function Fcircle({ searchParams }: { searchParams: Promise<
     const stats = data.statistics;
     // 评论区：target_path 用本页路由路径（后端字面匹配）
     const targetPath = "/fcircle";
-    const comments = await getCommentsWithChildrenApi(targetPath);
+    const commentPage = await getCommentsPageApi(targetPath);
     // 分页链接保留排序参数
     const pageHref = (p: number) =>
         `/fcircle?${sortType !== "published_at" ? `sort_type=${sortType}&` : ""}page=${p}`;
@@ -141,7 +141,12 @@ export default async function Fcircle({ searchParams }: { searchParams: Promise<
                 )}
 
                 {/* 评论区 */}
-                <PostComments targetPath={targetPath} comments={comments}  author={await getCommentAuthor()} />
+                <PostComments
+                    targetPath={targetPath}
+                    comments={commentPage.list}
+                    total={commentPage.total}
+                    author={await getCommentAuthor()}
+                />
             </div>
         </PageWithSidebar>
     );

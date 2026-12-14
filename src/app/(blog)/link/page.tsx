@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { FlinkBanner } from "@/components/(blog)/flink-banner";
 import { LinkApplyConditions } from "@/components/(blog)/link-apply-conditions";
 import { LinkCustomHtml } from "@/components/(blog)/link-custom-html";
@@ -6,7 +6,7 @@ import { LinkMasthead } from "@/components/(blog)/link-masthead";
 import { LinkPond } from "@/components/(blog)/link-pond";
 import { LinkSections } from "@/components/(blog)/link-sections";
 import { PostComments } from "@/components/(blog)/post-comments";
-import { getCommentsWithChildrenApi, getLinksGroupedByCategoryApi, getRandomMomentPostApi } from "@/lib/api";
+import { getCommentsPageApi, getLinksGroupedByCategoryApi, getRandomMomentPostApi } from "@/lib/api";
 import { getCommentAuthor } from "@/lib/comment-author";
 import { pickFishLine } from "@/lib/fish-lines";
 import { requireSiteConfigs } from "@/lib/site-config";
@@ -126,9 +126,9 @@ export default async function Link() {
     const allLinks = [...new Map(visible.flatMap((s) => s.links).map((l) => [l.id, l])).values()];
 
     // 友链页评论区：target_path 用页面自身路径（/link），失败降级为空列表
-    let comments: Awaited<ReturnType<typeof getCommentsWithChildrenApi>> = [];
+    let commentPage: Awaited<ReturnType<typeof getCommentsPageApi>> = { list: [], total: 0, page: 1, pageSize: 20 };
     try {
-        comments = await getCommentsWithChildrenApi("/link");
+        commentPage = await getCommentsPageApi("/link");
     } catch {
         // 忽略，评论区显示空态
     }
@@ -174,7 +174,12 @@ export default async function Link() {
             {customCodeBlock && <LinkCustomHtml html={customCodeBlock} />}
 
             {/* 评论区：与页面评论一致，target_path = /link */}
-            <PostComments targetPath="/link" comments={comments}  author={await getCommentAuthor()} />
+                <PostComments
+                    targetPath="/link"
+                    comments={commentPage.list}
+                    total={commentPage.total}
+                    author={await getCommentAuthor()}
+                />
         </div>
     );
 }

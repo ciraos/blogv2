@@ -1,6 +1,6 @@
 // 评论/用户头像地址（站点统一的 Gravatar 口径）
 //
-// 为什么单独抽出来：原先头像 URL 散落在多处（post-comments / comments-timeline / blog-sidebar /
+// 为什么单独抽出来：原先头像 URL 散落在多处（post-comments / comments-timeline /
 // recentcomments / user-center），域名与 d= 参数各写各的（有的写死 cravatar.cn，有的写死 d=identicon
 // 或 d=mp），既不读站点配置，也没有「无头像时兜底」这一层。
 // 现在统一成：站点配置 GRAVATAR_URL + DEFAULT_GRAVATAR_TYPE 驱动（与线上 comment-utils.ts 一致）。

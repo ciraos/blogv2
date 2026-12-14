@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import Link from "next/link";
 
-import { Eye, EyeOff, Globe, ImagePlus, MapPin, MessageCircle, Monitor, Send, Smile, Sparkles, ThumbsUp, X } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, Globe, ImagePlus, MapPin, MessageCircle, Monitor, Send, Smile, Sparkles, ThumbsUp, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -37,6 +37,13 @@ interface PostCommentsProps {
      * 为空 = 游客态，照旧显示三项并支持本地记忆回填。
      */
     author?: CommentAuthor | null;
+    /**
+     * 根评论总数（服务端 getCommentsPageApi 取回）。
+     * 传了才会出现「加载更多」—— 不传按「已经拿到全部」处理，行为与以前一致。
+     */
+    total?: number;
+    /** 每次加载多少条；要和页面里服务端取第一页时的 pageSize 保持一致 */
+    pageSize?: number;
 }
 
 function formatTime(iso: string): string {
@@ -373,7 +380,7 @@ function saveStoredAuthor(nickname: string, email: string, website: string) {
  */
 const COMMENT_MASCOT_SRC = "/mascot-dsh.png";
 
-export function PostComments({ targetPath, comments = [], author = null }: PostCommentsProps) {
+export function PostComments({ targetPath, comments = [], author = null, total, pageSize = 20 }: PostCommentsProps) {
     // 已登录：昵称 / 邮箱 / 网址取自账号，三项输入框不显示，直接用它提交
     const loggedIn = Boolean(author);
     // 昵称 / 邮箱 / 网址（受控，匿名时锁定不可编辑）：登录态用账号里的值初始化
@@ -403,6 +410,11 @@ export function PostComments({ targetPath, comments = [], author = null }: PostC
     const [quoteText, setQuoteText] = useState("");
     // 评论列表：本地副本（可被提交成功后刷新），由服务端传入的 comments 初始化
     const [commentList, setCommentList] = useState<CommentWithChildren[]>(comments);
+    // 分页：服务端只给第一页，剩下的按需拉（total 是根评论总数）
+    const [page, setPage] = useState(1);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+    const remaining = total != null ? Math.max(0, total - commentList.length) : 0;
     const [anonDialogOpen, setAnonDialogOpen] = useState(false);
     const [anonDialogMode, setAnonDialogMode] = useState<"enter" | "exit">("enter");
     const [anonActive, setAnonActive] = useState(false);
@@ -599,12 +611,45 @@ export function PostComments({ targetPath, comments = [], author = null }: PostC
             const json = (await res.json()) as { data?: CommentWithChildren[] };
             if (res.ok && json?.data) {
                 setCommentList(json.data);
+                // 列表被整份替换 → 分页游标也要回到第一页，否则「加载更多」会跳到中间
+                setPage(1);
+                setLoadMoreFailed(false);
                 return json.data;
             }
             return null;
         } catch {
             // 静默失败：下次进入或刷新时自然恢复
             return null;
+        }
+    }
+
+    /** 「加载更多」：按根评论翻页，子评论由代理一并带回来 */
+    async function loadMoreComments() {
+        if (loadingMore || remaining <= 0) return;
+        setLoadingMore(true);
+        setLoadMoreFailed(false);
+        const next = page + 1;
+        try {
+            const res = await fetch(
+                `/api/public/comments?target_path=${encodeURIComponent(targetPath)}&page=${next}&pageSize=${pageSize}`,
+                { cache: "no-store" }
+            );
+            const json = (await res.json()) as { data?: CommentWithChildren[] };
+            if (!res.ok || !Array.isArray(json?.data)) {
+                setLoadMoreFailed(true);
+                return;
+            }
+            const incoming = json.data;
+            setCommentList((prev) => {
+                // 后端在两次请求之间可能有新评论插入，按 id 去重避免渲染重复键
+                const seen = new Set(prev.map((c) => c.id));
+                return [...prev, ...incoming.filter((c) => !seen.has(c.id))];
+            });
+            setPage(next);
+        } catch {
+            setLoadMoreFailed(true);
+        } finally {
+            setLoadingMore(false);
         }
     }
 
@@ -1183,6 +1228,22 @@ export function PostComments({ targetPath, comments = [], author = null }: PostC
                     <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed py-10 text-sm text-muted-foreground">
                         <Sparkles className="size-5 opacity-60" />
                         <span>暂无评论，快来抢沙发～</span>
+                    </div>
+                )}
+
+                {/* 加载更多：只有服务端给了 total、且还有剩余时才出现 */}
+                {remaining > 0 && (
+                    <div className="mt-4 flex flex-col items-center gap-1.5">
+                        <button
+                            type="button"
+                            onClick={loadMoreComments}
+                            disabled={loadingMore}
+                            className="footer-link inline-flex items-center gap-1.5 rounded-full border border-border/60 px-4 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 disabled:cursor-progress disabled:opacity-60"
+                        >
+                            <ChevronDown className={loadingMore ? "size-3.5 animate-pulse" : "size-3.5"} />
+                            {loadingMore ? "加载中…" : `加载更多（还有 ${remaining} 条）`}
+                        </button>
+                        {loadMoreFailed && <span className="text-[11px] text-destructive">没加载出来，点一下重试</span>}
                     </div>
                 )}
             </div>

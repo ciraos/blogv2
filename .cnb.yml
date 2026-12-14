@@ -104,5 +104,8 @@ main:
         - name: ESLint
           script: pnpm lint
 
+        - name: 单元测试
+          script: pnpm test
+
         - name: 接口清单校验
           script: pnpm api:inventory:check

@@ -54,7 +54,7 @@ export function FooterRandomLinks({ initialLinks, count }: FooterRandomLinksProp
                                 href={siteUrl}
                                 target="_blank"
                                 rel="noopener noreferrer nofollow"
-                                className="block text-sm text-muted-foreground transition-colors hover:text-primary"
+                                className="footer-link inline-block text-sm text-muted-foreground transition-colors hover:text-primary"
                             >
                                 {link.name}
                             </a>
@@ -64,7 +64,7 @@ export function FooterRandomLinks({ initialLinks, count }: FooterRandomLinksProp
             </ul>
             <Link
                 href="/link"
-                className="mt-3 block text-sm text-muted-foreground transition-colors hover:text-primary hover:underline"
+                className="footer-link mt-3 inline-block text-sm text-muted-foreground transition-colors hover:text-primary"
             >
                 更多
             </Link>

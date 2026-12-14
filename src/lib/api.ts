@@ -345,22 +345,15 @@ export async function resetPasswordApi(payload: {
 }
 
 /**
- * 令牌静默续期：**没有实现**，这里明确留个说明，避免再被当成「已支持」。
+ * 令牌续期走同源路由 `POST /api/auth/refresh`（[route](../../app/api/auth/refresh/route.ts)）：
+ * 读 httpOnly 里的 refresh_token → 转发远端 `POST /auth/refresh` → 把新的 accessToken 写回 cookie。
  *
- * 现状：登录时 `POST /api/auth/login` 会写下 `refresh_token`（30 天，见 lib/auth.ts），
- * 但全站**没有任何地方读它**，也没有 `/api/auth/refresh` 这个同源路由；
- * access token（`token`，7 天）一过期就由 (blog) layout 标记 authExpired、
- * 客户端调 `/api/auth/logout` 静默登出（components/(blog)/auth-expired-notifier.tsx）。
+ * 触发点是「被动」的：(blog) layout 拿 /user/info 探到 401 就标记 authExpired，
+ * 客户端组件 [auth-expired-notifier](../../components/(blog)/auth-expired-notifier.tsx)
+ * 先试一次续期 —— 成功则 `router.refresh()` 让用户无感，失败才清 cookie + 提示重新登录。
  *
- * 曾经这里有个 `refreshTokenApi(refreshToken)`（直连远端 `/auth/refresh`），
- * 但**从未被调用过**，留着只会让人误判「续期已接」——已删除。
- *
- * 要真做，需要三件事（缺一不可）：
- *   1. 新增 `src/app/api/auth/refresh/route.ts`：读 cookie 里的 refresh_token → 转发远端
- *      `POST /auth/refresh` → 把新的 accessToken/refreshToken 重新写回 httpOnly cookie；
- *   2. `src/lib/admin-api.ts` 的代理在遇到远端 401 时先试一次续期再决定是否回 401；
- *   3. 客户端 `/api/auth/refresh` 的失败语义要明确（决定「静默登出」还是「重试一次」）。
- * 难点：这条链路**只有拿到有效账号才能验证**，没有账号时改它就是盲改，所以先不动。
+ * 为什么不在 `request()` 里自动重试：那里的每一处调用都在服务端渲染过程中，
+ * 而 Route Handler 之外的代码**改不了 cookie**，写了也不会生效。
  */
 
 /** GET /user/info 获取当前用户信息（需鉴权，服务端调用） */
@@ -1334,14 +1327,23 @@ export async function unlikeCommentApi(id: string): Promise<number> {
     children: RecentComment[];
 }
 
+/** 一页评论（父评论 + 子评论）。total 是**根评论**总数，用来判断还要不要「加载更多」。 */
+export interface CommentPage {
+    list: CommentWithChildren[];
+    total: number;
+    page: number;
+    pageSize: number;
+}
+
 /**
- * 获取某目标路径的评论（含子评论），供评论区组件使用。
- * 失败时降级为空数组，不抛出。
+ * 拉一页评论（含子评论）。分页按根评论的 page/total 走；
+ * 子评论固定取每个父评论的第一页 —— 评论区的结构只有两级，再多一层没人看。
+ * 失败时降级为空页，不抛出。
  */
-export async function getCommentsWithChildrenApi(
+export async function getCommentsPageApi(
     targetPath: string,
     params: { page?: number; pageSize?: number } = {},
-): Promise<CommentWithChildren[]> {
+): Promise<CommentPage> {
     const { page = 1, pageSize = 20 } = params;
     try {
         const commentData = await getCommentsByPathApi({ target_path: targetPath, page, pageSize });
@@ -1358,10 +1360,26 @@ export async function getCommentsWithChildrenApi(
                 }
             }),
         );
-        return parents.map((parent, i) => ({ ...parent, children: childrenResults[i] ?? [] }));
+        return {
+            list: parents.map((parent, i) => ({ ...parent, children: childrenResults[i] ?? [] })),
+            total: commentData.total ?? parents.length,
+            page,
+            pageSize,
+        };
     } catch {
-        return [];
+        return { list: [], total: 0, page, pageSize };
     }
+}
+
+/**
+ * 只要列表、不要分页信息的旧口子（多数调用点用它就够）。
+ * 需要 total 来判断「还有没有下一页」时用 getCommentsPageApi。
+ */
+export async function getCommentsWithChildrenApi(
+    targetPath: string,
+    params: { page?: number; pageSize?: number } = {},
+): Promise<CommentWithChildren[]> {
+    return (await getCommentsPageApi(targetPath, params)).list;
 }
 
 // ===================== 管理端评论（/comments） =====================

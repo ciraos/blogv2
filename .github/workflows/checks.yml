@@ -29,6 +29,11 @@ jobs:
       - name: ESLint
         run: pnpm lint
 
+      # 纯函数单测（tests/*.test.ts）：会用 node --test 直接跑 .ts，
+      # 依赖 Node 的类型擦除（22.18 起默认开启），所以 node-version 不能再降回 20
+      - name: Unit tests
+        run: pnpm test
+
       # 拦截已废弃的远端路径（/storage-policies、/albums、/files、/file/folder-*、
       # /thumbnail/sign/*、/public/search），避免照着过时的 swagger 改回去。
       # 维护说明见 docs/api-known-issues.md

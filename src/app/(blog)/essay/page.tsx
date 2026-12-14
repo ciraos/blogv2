@@ -7,7 +7,7 @@ import { PageBanner } from "@/components/(blog)/page-banner";
 import { PostComments } from "@/components/(blog)/post-comments";
 import { PageWithSidebar } from "@/components/(blog)/page-with-sidebar";
 
-import { ApiError, getCommentsWithChildrenApi, getPublicEssaysApi } from "@/lib/api";
+import { ApiError, getCommentsPageApi, getPublicEssaysApi } from "@/lib/api";
 import { getCommentAuthor } from "@/lib/comment-author";
 import { generateBlogMetadata } from "@/lib/seo";
 import { getSiteConfigs } from "@/lib/site-config";
@@ -63,7 +63,7 @@ export default async function Essay({ searchParams }: { searchParams: Promise<Es
 
     // 评论区：target_path 用本页路由路径（后端字面匹配）
     const targetPath = "/essay";
-    const comments = await getCommentsWithChildrenApi(targetPath);
+    const commentPage = await getCommentsPageApi(targetPath);
 
     return (
         <PageWithSidebar>
@@ -91,7 +91,12 @@ export default async function Essay({ searchParams }: { searchParams: Promise<Es
                 />
 
                 {/* 评论区 */}
-                <PostComments targetPath={targetPath} comments={comments}  author={await getCommentAuthor()} />
+                <PostComments
+                    targetPath={targetPath}
+                    comments={commentPage.list}
+                    total={commentPage.total}
+                    author={await getCommentAuthor()}
+                />
             </div>
         </PageWithSidebar>
     );

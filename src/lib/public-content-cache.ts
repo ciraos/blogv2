@@ -8,7 +8,6 @@ import { getAllPublicArticlesApi, getPublicArchivesApi } from "@/lib/api";
  * 背景：`getAllPublicArticlesApi()` 会分页遍历 `/public/articles`（最多 20 页 × 50 条），
  * `getPublicArchivesApi()` 拿全量归档摘要。这两份数据在**同一次页面渲染**里被多处需要：
  *   - (blog)/layout → lib/header-data.ts（移动端标签云 + 建站天数）
- *   - PageWithSidebar → blog-sidebar 的标签卡 / 归档卡 / 站点信息卡
  *   - 页面本身（/tags、/categories 的「全部分类/标签」态、/archives 的年月时间轴）
  * 结果是打开一页要打好几次同一个接口。
  *

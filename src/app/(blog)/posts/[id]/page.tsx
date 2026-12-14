@@ -15,7 +15,7 @@ import { PostToc } from "@/components/(blog)/post-toc";
 import { PostWaves } from "@/components/(blog)/post-waves";
 import { PageWithSidebar } from "@/components/(blog)/page-with-sidebar";
 
-import { ApiError, getCommentsWithChildrenApi, getPublicArticleApi } from "@/lib/api";
+import { ApiError, getCommentsPageApi, getPublicArticleApi } from "@/lib/api";
 import { patchArticleContent } from "@/lib/article-shortcodes";
 import { getCommentAuthor } from "@/lib/comment-author";
 import { renderCopyrightHtml, type ArticleCopyCopyrightConfig } from "@/lib/post-copyright";
@@ -224,9 +224,9 @@ export default async function Post({ params }: PostPageProps) {
         // 配置获取失败时不渲染波浪（纯装饰，不能影响正文）
     }
 
-    // 评论区：按 target_path 获取本文章评论 + 子评论（博主回复等），失败时降级为空列表
+    // 评论区：按 target_path 取**第一页**评论 + 子评论（博主回复等），失败时降级为空
     const targetPath = `/posts/${article.id}`;
-    const comments = await getCommentsWithChildrenApi(targetPath);
+    const commentPage = await getCommentsPageApi(targetPath);
 
     /**
      * 正文 HTML 补丁（src/lib/article-shortcodes.ts）：后端**收下但忽略**短代码的一部分参数，
@@ -284,7 +284,12 @@ export default async function Post({ params }: PostPageProps) {
 
     /** 评论区节点（内嵌 / 抽屉两种模式共用同一份，避免重复 await 与重复渲染） */
     const commentsNode = (
-        <PostComments targetPath={targetPath} comments={comments} author={await getCommentAuthor()} />
+                <PostComments
+                    targetPath={targetPath}
+                    comments={commentPage.list}
+                    total={commentPage.total}
+                    author={await getCommentAuthor()}
+                />
     );
 
     /**
@@ -292,7 +297,7 @@ export default async function Post({ params }: PostPageProps) {
      * 注意：后端有时只回 `content_html`、`content` 是空的（实测这条评论 content='' 而
      * content_html='<p>6</p>'），所以空的时候从 HTML 里剥一份纯文本兜底。
      */
-    const carouselItems = comments.map((comment) => ({
+    const carouselItems = commentPage.list.map((comment) => ({
         id: comment.id,
         nickname: comment.nickname,
         content:
@@ -454,7 +459,7 @@ export default async function Post({ params }: PostPageProps) {
 
             {/* 评论弹幕（comment.barrage_enable）：热评在整个浏览器可视区里从右往左飘。
                 挂在页面根层级（fixed 覆盖视口），不放进封面容器里，免得受 overflow/transform 影响。 */}
-            {barrageEnabled && <CommentBarrage comments={comments} />}
+            {barrageEnabled && <CommentBarrage comments={commentPage.list} />}
         </PageWithSidebar>
     );
 }

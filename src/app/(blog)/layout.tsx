@@ -29,7 +29,6 @@ import { ExternalLinkInterceptor } from "@/components/(blog)/external-link-inter
 import { ExternalLinkCancelNotice } from "@/components/(blog)/external-link-cancel-notice";
 import { SmoothScroll } from "@/components/(blog)/smooth-scroll";
 import { ScrollToTop } from "@/components/(blog)/scroll-to-top";
-import { SidebarCollapseProvider } from "@/components/(blog)/sidebar-collapse-provider";
 // import Aside from "@/components/aside";
 
 import { getPublicLinksRandomApi } from "@/lib/api";
@@ -52,12 +51,6 @@ export async function generateMetadata(): Promise<Metadata> {
     },
   };
 }
-
-/**
- * 首次访问就默认收起右侧边栏的页面（数组必须是**模块级常量**：
- * 内联写在 JSX 里每次渲染都是新引用，会触发 Provider 里 effect 反复重跑）。
- */
-const SIDEBAR_DEFAULT_COLLAPSED_PATHS = ["/equipment"] as const;
 
 /** 站点公告条（SITE_ANNOUNCEMENT）：后端定义（internal/configdef/definition.go 第 54 行）为
  *  「站点公告（HTML 片段），展示在导航栏下方；留空不显示」，所以固定渲染在 header 之后、
@@ -152,9 +145,6 @@ export default async function BlogLayout({ children }: Readonly<{ children: Reac
           {/* 应用内确认弹窗：前台目前只有用户中心的「退出登录」用到（替代 window.confirm）。
               只做 Provider 包裹，不动下面的布局逻辑。 */}
           <ConfirmProvider>
-            {/* 侧边栏收缩状态：前台右侧边栏（CollapsibleAside）与右下角悬浮按钮共用同一份状态。
-                defaultCollapsedPaths：这些页面「本地没有记录时」默认收起（目前只有装备页，卡片区需要更宽） */}
-            <SidebarCollapseProvider defaultCollapsedPaths={SIDEBAR_DEFAULT_COLLAPSED_PATHS}>
               {/* flex 列布局 + min-h-dvh：内容不足一屏时 footer 吸附在视口底部 */}
               <div id="CIRAOS" className="flex min-h-dvh flex-col">
                 {/* 外链提示页拦截器：站点设置 ENABLE_EXTERNAL_LINK_WARNING 开启时才装 */}
@@ -220,7 +210,7 @@ export default async function BlogLayout({ children }: Readonly<{ children: Reac
                                       <Link
                                         href={item.link}
                                         {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                                        className="rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                                        className="footer-link rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
                                       >
                                         {item.title}
                                       </Link>
@@ -286,8 +276,6 @@ export default async function BlogLayout({ children }: Readonly<{ children: Reac
                 {/* 音乐胶囊：歌单来自后端 /public/music/playlist（后台 music.player.*） */}
                 <MusicCapsule embedded />
               </div>
-
-            </SidebarCollapseProvider>
 
           </ConfirmProvider>
         </ThemeProvider>

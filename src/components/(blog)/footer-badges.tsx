@@ -30,7 +30,7 @@ export function FooterBadges({ config }: FooterBadgesProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     title={item.message}
-                    className="inline-flex items-center gap-1.5 transition-opacity hover:opacity-80"
+                    className="inline-flex items-center gap-1.5 transition-[opacity,transform] duration-200 ease-out hover:-translate-y-0.5 hover:opacity-80 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
                     {item.message && <span className="text-xs text-muted-foreground">{item.message}</span>}
                     {/* 徽章图来自配置的外链（shields.io 或自建图床），固定 20px 高（官方 #ghbdages 同款） */}

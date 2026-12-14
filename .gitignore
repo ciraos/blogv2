@@ -52,12 +52,14 @@ package-lock.json
 /scripts/*
 !/scripts/ci/
 
-# 本地文档（接口清单 / 实测记录，不进版本库）
-/docs/
+# 文档（接口清单 / 实测记录）**要进版本库**：
+# 它是「后端到底有哪些接口」的唯一可信事实源（见 docs/api-known-issues.md），
+# 不进库的话每台机器都只有本地那份，CI 也校验不到，过期了没人知道。
+# 只忽略临时产物。
+/docs/*.draft.md
 
 # 本地提交说明草稿（不进版本库）
 commit-msg.txt
 
-# 单元测试（本地跑 pnpm test，不进版本库）
-/tests/
+# 单元测试进版本库（目录很小、纯函数），CI 里也跑这一步
 /dist/

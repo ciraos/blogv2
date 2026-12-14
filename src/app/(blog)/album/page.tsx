@@ -1,10 +1,10 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 
 import { AlbumExplorer, type AlbumPageConfig } from "@/components/(blog)/album-explorer";
 import { PostComments } from "@/components/(blog)/post-comments";
 
 import {
-    getCommentsWithChildrenApi,
+    getCommentsPageApi,
     getPublicAlbumCategoriesApi,
     getPublicAlbumsApi,
     type Album,
@@ -81,13 +81,22 @@ export default async function AlbumPage() {
 
     // 评论区：按 album.enable_comment 开关（target_path 用本页路由，和后端字面匹配）
     const targetPath = "/album";
-    const comments = enableComment ? await getCommentsWithChildrenApi(targetPath).catch(() => []) : [];
+    const commentPage = enableComment
+        ? await getCommentsPageApi(targetPath)
+        : { list: [], total: 0, page: 1, pageSize: 20 };
     const author = enableComment ? await getCommentAuthor() : null;
 
     return (
         <div className="mx-auto w-full">
             <AlbumExplorer albums={albums} categories={categories} config={pageConfig} footer={footer}>
-                {enableComment ? <PostComments targetPath={targetPath} comments={comments} author={author} /> : null}
+                {enableComment ? (
+                    <PostComments
+                        targetPath={targetPath}
+                        comments={commentPage.list}
+                        total={commentPage.total}
+                        author={author}
+                    />
+                ) : null}
             </AlbumExplorer>
         </div>
     );

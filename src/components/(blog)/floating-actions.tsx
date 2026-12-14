@@ -8,12 +8,10 @@ import {
     BookOpen,
     ListTree,
     Moon,
-    MoveHorizontal,
     Plus,
     Sun
 } from "lucide-react";
 
-import { useSidebarCollapse } from "@/components/(blog)/sidebar-collapse-provider";
 import { clearAutoThemeManagement } from "@/lib/scheduled-theme";
 import { convertElementChinese } from "@/lib/chinese-convert";
 
@@ -45,9 +43,6 @@ export function FloatingActions({
     const [groupOpen, setGroupOpen] = useState(false);
     const [tocOpen, setTocOpen] = useState(false);
     const [showTop, setShowTop] = useState(false);
-    // 侧边栏收缩状态：由 SidebarCollapseProvider 持有（按页面路径持久化），这里只读状态 + 触发切换
-    const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useSidebarCollapse();
-
     // 繁简状态：`tw` 时把 .article-body 的正文整段转成繁体（原文记在 lib/chinese-convert 里，切回可还原）
     const [lang, setLang] = useState<"cn" | "tw">("cn");
     // 沉浸式阅读：给 <html> 挂 reading-mode，CSS 负责隐藏页头/侧栏等（见 globals.css）
@@ -102,9 +97,6 @@ export function FloatingActions({
             document.documentElement.classList.remove("reading-mode");
         };
     }, [readingModeEnabled, isPostPage]);
-
-    /** 侧边栏收缩的持久化与「按路径恢复」逻辑已移到 SidebarCollapseProvider，
-     *  这里不再直接改 #blog-sidebar 的 DOM（那会让晚 hydrate 的侧边栏报 hydration 不匹配）。 */
 
     /** 回到顶部（收起目录与展开组） */
     const scrollToTop = useCallback(() => {
@@ -219,19 +211,6 @@ export function FloatingActions({
                 className={`absolute bottom-14 right-0 flex flex-col items-end gap-3 transition-all duration-300 ${groupOpen ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
                     }`}
             >
-                {/* 侧边栏收缩按钮 */}
-                <button
-                    type="button"
-                    onClick={toggleSidebar}
-                    aria-label={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
-                    title={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
-                    className={`hidden size-10 items-center justify-center rounded-full border shadow-lg backdrop-blur transition-colors ${sidebarCollapsed
-                        ? "border-foreground bg-black text-white"
-                        : "border-border bg-card text-foreground hover:border-primary hover:text-primary"
-                        }`}
-                >
-                    <MoveHorizontal className="size-4" />
-                </button>
                 {/* 展开组的排列（**从下往上**）：深浅色切换 → 繁简转换 → 沉浸式阅读。
                     弹层是 `flex-col`，DOM 顺序即从上到下，所以这里写成倒序：
                     沉浸式阅读在最上，深浅色紧贴 + 触发器（最下）。 */}

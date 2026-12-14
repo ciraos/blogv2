@@ -566,6 +566,234 @@ body {
   }
 }
 
+/* ── 页脚项目链接（「协议 / 服务 / 导航」这些分组里的每一条） ──────────────
+   悬停：圆角胶囊 + 斜向扫光 + 轻微抬升 + 主题色光晕 + 文字微光。
+
+   圆角必须在这里显式给回来：编辑部风那条 `#CIRAOS #footer a { border-radius: 0 }`
+   用 ID 选择器把页脚所有链接压成了方块（权重高过 rounded-md，实测 computed 是 0px），
+   所以那条改成 `a:not(.footer-link)`，只给这一组恢复圆角，页脚其它链接维持方块。
+
+   为什么不用内联 Tailwind：扫光需要伪元素从文字底下掠过去（内联写不了），
+   光晕要和 .link-card 用同一条缓动曲线。 */
+.footer-link {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* 比 rounded-md（4.8px）明显一档：小 chip 上 5px 看着还是方的 */
+  border-radius: var(--radius-xl);
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 240ms ease,
+    text-shadow 240ms ease,
+    transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 扫光：45° 高光带，悬停时从左掠到右（一次性，不循环） */
+.footer-link::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  /* 放在最上层（不是负值）：负 z-index 会被元素自己的 background-color 盖住 ——
+     实测第一版就是负值，伪元素确实在跑（computed transform 正常变化），但整块红底把它挡住了。
+     盖住文字反而更像一道光扫过去，正是要的效果。 */
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0.55) 46%,
+    rgba(255, 255, 255, 0.14) 58%,
+    transparent 82%
+  );
+  transform: translateX(-130%);
+}
+
+.footer-link:hover::after,
+.footer-link:focus-visible::after {
+  animation: footer-link-shine 640ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 悬停期间反复扫光：有间隔地一波接一波，停下来时才真的停（一次性太容易被错过） */
+.footer-link:hover::after {
+  animation: footer-link-shine-loop 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+
+@keyframes footer-link-shine {
+  from {
+    opacity: 0;
+    transform: translateX(-130%);
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(130%);
+  }
+}
+
+/* 一波约 1.1s，剩下 1.3s 留白，避免像跑马灯 */
+@keyframes footer-link-shine-loop {
+  0% {
+    opacity: 0;
+    transform: translateX(-130%);
+  }
+  8% {
+    opacity: 1;
+  }
+  38% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 0;
+    transform: translateX(130%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(130%);
+  }
+}
+
+.footer-link:hover,
+.footer-link:focus-visible {
+  /* 底色和文字色由这里统一给：不能指望每个调用点都自带 hover:bg-primary
+     （友链列、底栏、CC 徽标原来只有 hover:text-primary，结果就是「红字浮在透明底上」） */
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  transform: translateY(-2px) scale(1.03);
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+  /* 只用「柔和外发光」表达层次，不画硬边 —— 要的是圆角，不是描边 */
+  box-shadow:
+    0 10px 22px -10px color-mix(in oklab, var(--primary) 85%, transparent),
+    0 2px 6px -3px rgba(0, 0, 0, 0.22);
+}
+
+/* 减少动态效果：只留颜色变化，不扫光、不位移、不加光晕 */
+@media (prefers-reduced-motion: reduce) {
+  .footer-link {
+    transition:
+      color 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .footer-link::after {
+    display: none;
+  }
+
+  .footer-link:hover,
+  .footer-link:focus-visible {
+    transform: none;
+    text-shadow: none;
+  }
+}
+
+/* ── 页脚社交图标 / 头像：跟上面那组「胶囊 + 扫光」刻意做成两套语言 ────────
+   图标：圆形、悬停弹起 + 转一点 + 主色柔光，缓动带回弹（像被戳了一下）。
+   头像：不位移，改成呼吸式光环 + 轻微放大，像镜头对了一下焦。 */
+.footer-social-icon {
+  transition:
+    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 280ms ease,
+    color 200ms ease,
+    background-color 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .footer-social-icon:hover,
+  .footer-social-icon:focus-visible {
+    transform: translateY(-4px) rotate(-10deg) scale(1.16);
+    box-shadow:
+      0 0 18px -2px color-mix(in oklab, var(--primary) 55%, transparent),
+      0 12px 22px -12px color-mix(in oklab, var(--primary) 80%, transparent);
+  }
+}
+
+.footer-social-avatar {
+  transition:
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 260ms ease,
+    box-shadow 320ms ease;
+}
+
+@media (hover: hover) {
+  .footer-social-avatar:hover {
+    transform: scale(1.08);
+    border-color: color-mix(in oklab, var(--primary) 70%, white);
+    animation: footer-avatar-pulse 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes footer-avatar-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 3px color-mix(in oklab, var(--primary) 22%, transparent),
+      0 12px 24px -14px color-mix(in oklab, var(--primary) 65%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 8px color-mix(in oklab, var(--primary) 8%, transparent),
+      0 16px 30px -14px color-mix(in oklab, var(--primary) 50%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-social-icon:hover,
+  .footer-social-icon:focus-visible,
+  .footer-social-avatar:hover {
+    transform: none;
+    animation: none;
+  }
+}
+
+/* ── 备案号（ICP / 公安）：比上面两套都轻一档 ─────────────────────────────
+   它们夹在版权行里、字数多且是法律信息，铺红底会抢戏，所以：
+   只换主色 + 一层很淡的主色底 + 一条从左展开的细下划线，不位移、不发光。 */
+.footer-record {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 1px 3px;
+  border-radius: 5px;
+  transition:
+    color 200ms ease,
+    background-color 200ms ease;
+}
+
+.footer-record::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.footer-record:hover,
+.footer-record:focus-visible {
+  color: var(--primary);
+  background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+}
+
+.footer-record:hover::after,
+.footer-record:focus-visible::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-record::after {
+    transition: none;
+  }
+}
+
 /*! */
 @media screen and (max-width: 768px) {}
 
@@ -5205,8 +5433,9 @@ body:has(.one-image-hero) .main {
   letter-spacing: 0.01em;
 }
 
-/* 页脚跟同一套语言：链接不做胶囊 hover，标题用衬线 */
-#CIRAOS #footer a {
+/* 页脚跟同一套语言：链接不做胶囊 hover，标题用衬线。
+   .footer-link / .footer-social-icon / .footer-record 例外：三类各自要有圆角。 */
+#CIRAOS #footer a:not(.footer-link):not(.footer-social-icon):not(.footer-record) {
   border-radius: 0;
 }
 

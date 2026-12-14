@@ -5,7 +5,7 @@ import { PageBanner } from "@/components/(blog)/page-banner";
 import { PageWithSidebar } from "@/components/(blog)/page-with-sidebar";
 import { PostComments } from "@/components/(blog)/post-comments";
 
-import { getCommentsWithChildrenApi } from "@/lib/api";
+import { getCommentsPageApi } from "@/lib/api";
 import { getCommentAuthor } from "@/lib/comment-author";
 import { generateBlogMetadata } from "@/lib/seo";
 import { getSiteConfigs } from "@/lib/site-config";
@@ -36,7 +36,7 @@ export default async function Equipment() {
             />
         ) : null;
 
-    const comments = await getCommentsWithChildrenApi(targetPath);
+    const commentPage = await getCommentsPageApi(targetPath);
 
     return (
         <PageWithSidebar>
@@ -45,7 +45,12 @@ export default async function Equipment() {
 
                 <EquipmentList groups={equipment?.list} />
 
-                <PostComments targetPath={targetPath} comments={comments} author={await getCommentAuthor()} />
+                <PostComments
+                    targetPath={targetPath}
+                    comments={commentPage.list}
+                    total={commentPage.total}
+                    author={await getCommentAuthor()}
+                />
             </div>
         </PageWithSidebar>
     );

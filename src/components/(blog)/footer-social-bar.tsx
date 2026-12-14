@@ -21,7 +21,7 @@ function SocialItem({ item }: { item: FooterSocialItem }) {
             href={item.link}
             title={item.title}
             {...(isExternal ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})}
-            className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+            className="footer-social-icon flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
         >
             <Icon name={item.icon} className="text-lg leading-none" />
         </Link>
@@ -53,7 +53,7 @@ export function FooterSocialBar({ left = [], right = [], centerImg }: FooterSoci
                         alt="site avatar"
                         context="页脚头像"
                         loading="lazy"
-                        className="hidden size-10 rounded-full border-2 border-border object-cover sm:block"
+                        className="footer-social-avatar hidden size-10 rounded-full border-2 border-border object-cover sm:block"
                     />
                 )}
 
