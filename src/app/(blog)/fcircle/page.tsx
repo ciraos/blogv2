@@ -122,7 +122,9 @@ export default async function Fcircle({ searchParams }: { searchParams: Promise<
 
                 {/* 网格：严格从左到右、逐行排列（最新在前）。grid-cols-1 保证移动端单列不按内容撑宽；
                     卡片右下角「评论」会把该条动态作为引用送到下方评论区（沿用同一个 target_path） */}
-                <div className="fcircle-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* data-stagger：与友链页同一套入场动画（surface-rise，子元素每 100ms 依次上浮淡入）。
+                    悬停的抬起/阴影在卡片内层，见 moment-card.tsx 的说明。 */}
+                <div data-stagger className="fcircle-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {data.list.map((moment) => (
                         <MomentCard key={moment.id} moment={moment} commentTargetPath={targetPath} />
                     ))}

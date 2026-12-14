@@ -6,7 +6,7 @@
 # 分三阶段：deps（装依赖）→ builder（构建）→ runner（只带 standalone 产物）。
 #
 # ⚠️ 本仓库此前 Dockerfile 是 0 字节（README 承诺了 docker 部署但文件是空的），
-#    这份是按 README 的口径补的：node:20-alpine + 多阶段 + 非 root + standalone + 3126。
+#    这份是按 README 的口径补的：node:22-alpine + 多阶段 + 非 root + standalone + 3126。
 #    **尚未在 CI/本地实际构建验证过**（开发机上没有 docker），首次上传后请先跑一次：
 #       docker build --build-arg NEXT_PUBLIC_SITE_URL=https://blog.example.com \
 #                    --build-arg NEXT_PUBLIC_API_URL=https://blog.example.com/api -t blog-app .
@@ -15,8 +15,10 @@
 # .env 不会进镜像（见 .dockerignore）。
 # =============================================================================
 
-FROM node:20-alpine AS base
-# corepack 提供 pnpm；pnpm-lock.yaml 的 lockfileVersion 是 9.0，对应 pnpm 9/10 均可
+# corepack 提供 pnpm，版本取自 package.json 的 packageManager（pnpm@12.26.0）。
+# 不依赖基础镜像自带的 corepack 默认版本 —— 那会随 node 镜像升级静默漂移。
+# 这里只装 shim（此时 package.json 还没进来），真正的版本解析发生在 deps 阶段。
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app
 
@@ -24,7 +26,8 @@ WORKDIR /app
 FROM base AS deps
 # pnpm-workspace.yaml 里是 pnpm 的 allowBuilds 配置，缺了会导致依赖的构建脚本行为与本地不一致
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+# 先打版本号：构建日志里能直接看出用的是哪个 pnpm（应等于 packageManager 里的值）
+RUN pnpm -v && pnpm install --frozen-lockfile
 
 # ---------- 构建 ----------
 FROM base AS builder
@@ -54,7 +57,7 @@ RUN cp -r public .next/standalone/ \
     && cp -r .next/static .next/standalone/.next/
 
 # ---------- 运行 ----------
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 # 非 root 运行（与 README 一致）

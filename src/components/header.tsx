@@ -35,6 +35,15 @@ function matchOneImageKey(pathname: string): keyof OneImagePayload["config"] | n
     return null;
 }
 
+/**
+ * 当前指针设备能不能真的 hover。
+ * 判断放在**点击那一刻**而不是模块顶层：触屏笔记本接上鼠标后状态会变，
+ * 而且服务端渲染时没有 window。
+ */
+function hoverCapable(): boolean {
+    return typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
+}
+
 interface HeaderProps {
     /** 站点配置中的导航菜单（header.menu） */
     menu?: HeaderMenuGroup[];
@@ -83,7 +92,7 @@ function opensInNewTab(isExternal: boolean | undefined, path: string): boolean {
 /**
  * 页头外观（`.env` 里的 `NEXT_PUBLIC_HEADER_STYLE`）：
  *  · 0 = 原来的通栏样式（发丝下边线 + 站名 + 导航 + 图标，没有浮岛）
- *  · 1 = 灵动岛（浮在页面上的窄胶囊，点「导航」向下展开分组面板）
+ *  · 1 = 灵动岛（浮在页面上的窄胶囊，鼠标悬停「导航」即向下展开分组面板）
  *  · 2 = 胶囊导航（点「导航」让胶囊横向展开，导航项淡入居中）
  * 其他值/未设置 → 0（保持改动前的样子）。
  *
@@ -123,6 +132,40 @@ export default function Header({ menu = [], appName = "博客", isLoggedIn = fal
     const openGroup = openState && openState.path === pathname ? openState.group : null;
     // 关闭宽限期：鼠标穿过触发器与面板之间的间隙时不误关
     const closeTimer = useRef<number | null>(null);
+
+    /**
+     * 灵动岛「导航」的悬停展开（用户要求：原来要点一下才出来，改成悬在上面就出来）。
+     *
+     * 两个细节：
+     *  · 按钮与面板之间隔着 12px（面板的 mt-3），指针穿过这段空隙时会同时离开两者，
+     *    所以收起走 220ms 宽限期，穿过去（进入面板）就取消，不会闪一下；
+     *  · 触屏 / 无 hover 设备保留原来的点击切换 —— 那边的 hover 事件不可靠。
+     */
+    const navHoverTimer = useRef<number | null>(null);
+    const cancelNavClose = () => {
+        if (navHoverTimer.current !== null) {
+            window.clearTimeout(navHoverTimer.current);
+            navHoverTimer.current = null;
+        }
+    };
+    const openNavByHover = () => {
+        cancelNavClose();
+        if (!navExpanded) setNavExpanded(true);
+    };
+    const closeNavByHover = (delay = 220) => {
+        cancelNavClose();
+        navHoverTimer.current = window.setTimeout(() => {
+            navHoverTimer.current = null;
+            setNavExpanded(false);
+        }, delay);
+    };
+
+    // 卸载时清掉待执行的收起定时器（换路由时这个组件可能被替换）
+    useEffect(() => {
+        return () => {
+            if (navHoverTimer.current !== null) window.clearTimeout(navHoverTimer.current);
+        };
+    }, []);
 
     // 点岛外面 / 按 Esc / 按 P 关闭：收起胶囊并收起下拉
     useEffect(() => {
@@ -384,6 +427,9 @@ export default function Header({ menu = [], appName = "博客", isLoggedIn = fal
                     {styleMode === 1 && navExpanded && menu.length > 0 && (
                         <div
                             id="island-nav"
+                            // 指针进入面板就取消收起，离开面板才收起
+                            onMouseEnter={cancelNavClose}
+                            onMouseLeave={() => closeNavByHover()}
                             className="absolute left-1/2 top-full z-50 mt-3 w-[min(94vw,900px)] -translate-x-1/2 rounded-2xl border bg-popover/95 p-4 text-popover-foreground shadow-xl backdrop-blur-xl [text-shadow:none]"
                         >
                             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -424,7 +470,18 @@ export default function Header({ menu = [], appName = "博客", isLoggedIn = fal
                     {styleMode !== 0 && menu.length > 0 && (
                         <button
                             type="button"
+                            // 灵动岛：悬停即展开（鼠标一移上去面板就出来）
+                            onMouseEnter={styleMode === 1 ? openNavByHover : undefined}
+                            onMouseLeave={styleMode === 1 ? () => closeNavByHover() : undefined}
+                            // 键盘 Tab 到按钮也展开，否则悬停方案只剩鼠标可用
+                            onFocus={styleMode === 1 ? openNavByHover : undefined}
                             onClick={() => {
+                                // 桌面（能 hover）上点击不再切换：悬停已经把它展开了，
+                                // 再让点击去收起只会变成「一点就关」。触屏仍走切换。
+                                if (styleMode === 1 && hoverCapable()) {
+                                    openNavByHover();
+                                    return;
+                                }
                                 setNavExpanded(!navExpanded);
                                 setOpenState(null);
                             }}
@@ -440,7 +497,9 @@ export default function Header({ menu = [], appName = "博客", isLoggedIn = fal
                             )}
                         >
                             <Menu className="size-3.5" aria-hidden />
-                            <span className="hidden lg:inline">{navExpanded ? "收起" : "导航"}</span>
+                            {/* 灵动岛的文案固定「导航」：悬停展开时没有「收起」这个动作可点，
+                                写成「收起」会误导；胶囊模式（2）仍然是点击切换，保留两态 */}
+                            <span className="hidden lg:inline">{styleMode === 2 && navExpanded ? "收起" : "导航"}</span>
                             <ChevronDown
                                 className={cn("size-3.5 transition-transform duration-200", navExpanded && "rotate-180")}
                                 aria-hidden

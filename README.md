@@ -97,9 +97,15 @@ blog-app/
 
 ### 环境要求
 
-- Node.js **≥ 20**
-- pnpm（仓库使用 `pnpm-lock.yaml`）
+- Node.js **≥ 22.18**（`pnpm test` 用 `node --test` 直接跑 `.ts`，依赖类型擦除，22.18 起默认开启）
+- pnpm **12.26.0** —— 版本写在 `package.json` 的 `packageManager` 字段，**不要手装别的版本**：
+  先 `corepack enable`，之后本机 / GitHub Actions / CNB / Dockerfile 都读同一个字段，
+  没有第二处写死的地方。
 - 一个可访问的后端 API 服务
+
+> [`pnpm-lock.yaml`](./pnpm-lock.yaml) 顶部有一份用 `---` 分隔的「boot document」（记录锁定的
+> pnpm 版本与 `@pnpm/exe.*` 条目），由 pnpm 12 自动维护、**必须一起提交**，否则
+> `pnpm install --frozen-lockfile` 会报 lockfile 过期。用 pnpm ≤ 11 读这份 lockfile 同理会被判成过期。
 
 ### 安装与启动
 

@@ -25,8 +25,10 @@
         - name: 准备 pnpm
           script: |
             set -eu
+            # 版本由 package.json 的 packageManager 决定，不要在这里写死（写死就会与
+            # GitHub Actions / Dockerfile 三处分叉）。下载时不弹确认，CI 里没人应答。
+            export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
             corepack enable
-            corepack prepare pnpm@10 --activate
             # pnpm 默认的软链农场一解引用体积就爆炸（后端上限 10000 条目 / 512MB），
             # 这里用 npm 式扁平 node_modules，和 GitHub Actions 保持一致
             echo "node-linker=hoisted" >> .npmrc
@@ -87,9 +89,11 @@ main:
         - name: 准备 pnpm
           script: |
             set -eu
+            # 版本由 package.json 的 packageManager 决定，见 tag 触发那段说明
+            export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
             corepack enable
-            corepack prepare pnpm@10 --activate
             echo "node-linker=hoisted" >> .npmrc
+            node -v && pnpm -v
 
         - name: 安装依赖
           script: pnpm install --frozen-lockfile
