@@ -6,6 +6,7 @@ import { Moon, Sun } from "lucide-react";
 
 import { SafeImage } from "@/components/ui/safe-image";
 import { clearAutoThemeManagement } from "@/lib/scheduled-theme";
+import { toggleTheme } from "@/lib/theme-transition";
 
 /**
  * 登录 / 注册 / 激活页共用的表单面板。
@@ -27,7 +28,7 @@ export function AuthCard({
     logoNight: string;
     children: React.ReactNode;
 }) {
-    const { resolvedTheme, setTheme } = useTheme();
+    const { setTheme } = useTheme();
 
     return (
         <div className="auth-panel relative w-full max-w-[360px]">
@@ -36,9 +37,9 @@ export function AuthCard({
                 type="button"
                 aria-label="深浅色切换"
                 title="深浅色切换"
-                onClick={() => {
+                onClick={(e) => {
                     clearAutoThemeManagement();
-                    setTheme(resolvedTheme === "dark" ? "light" : "dark");
+                    toggleTheme(setTheme, { x: e.clientX, y: e.clientY });
                 }}
                 className="absolute -top-1 right-0 z-10 flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >

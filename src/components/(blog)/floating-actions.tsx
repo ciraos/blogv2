@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { clearAutoThemeManagement } from "@/lib/scheduled-theme";
+import { toggleTheme } from "@/lib/theme-transition";
 import { convertElementChinese } from "@/lib/chinese-convert";
 
 interface TocItem {
@@ -252,10 +253,10 @@ export function FloatingActions({
                 {/* 深浅色切换（图标/高亮用 CSS dark: 变体切换，避免 useTheme 导致 SSR/客户端水合不一致） */}
                 <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
                         // 用户手动切主题：解除「定时主题」托管，否则到下一个时段边界会被自动改回去
                         clearAutoThemeManagement();
-                        setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+                        toggleTheme(setTheme, { x: e.clientX, y: e.clientY });
                     }}
                     aria-label="深浅色切换"
                     title="切换深浅色"

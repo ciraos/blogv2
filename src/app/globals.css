@@ -566,6 +566,40 @@ body {
   }
 }
 
+/* ── 深浅色切换的过渡（src/lib/theme-transition.ts 驱动）──────────────────
+   支持 View Transitions 的浏览器：旧画面留在原地，新画面从点击位置以圆形 clip-path
+   向外铺开（JS 用 WAAPI 驱动 ::view-transition-new(root)）。
+   这里把浏览器默认的整页交叉淡入关掉（不然会和圆形扩散叠在一起）。
+   不支持时 JS 会给 <html> 挂 .theme-transition，退化成全局颜色过渡。 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition:
+      background-color 320ms ease,
+      border-color 320ms ease,
+      color 320ms ease,
+      fill 320ms ease,
+      stroke 320ms ease,
+      box-shadow 320ms ease !important;
+  }
+}
+
 /* ── 页脚项目链接（「协议 / 服务 / 导航」这些分组里的每一条） ──────────────
    悬停：圆角胶囊 + 斜向扫光 + 轻微抬升 + 主题色光晕 + 文字微光。
 

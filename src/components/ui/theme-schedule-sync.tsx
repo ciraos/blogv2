@@ -13,6 +13,7 @@ import {
     resolveScheduledTheme,
     type ThemeSchedule,
 } from "@/lib/scheduled-theme";
+import { applyTheme } from "@/lib/theme-transition";
 
 /**
  * 定时主题同步（后端 `DEFAULT_THEME_MODE = "auto"`，即按 THEME_LIGHT_START_TIME /
@@ -33,6 +34,17 @@ export function ThemeScheduleSync({ schedule }: { schedule: ThemeSchedule }) {
     useEffect(() => {
         const config = normalizeScheduledThemeConfig(schedule);
         let timer: number | null = null;
+        // 第一次同步（挂载时）不做扩散动画：首屏本来就该是最终主题，动画留给之后的切换
+        let appliedOnce = false;
+
+        const applyScheduledTheme = (next: "light" | "dark") => {
+            if (appliedOnce) {
+                applyTheme(setTheme, next);
+            } else {
+                appliedOnce = true;
+                setTheme(next);
+            }
+        };
 
         const clearTimer = () => {
             if (timer !== null) {
@@ -69,7 +81,7 @@ export function ThemeScheduleSync({ schedule }: { schedule: ThemeSchedule }) {
                 if (userPicked && !managed) return;
                 if (!managed) markManaged();
                 const now = new Date();
-                setTheme(resolveScheduledTheme(now, config));
+                applyScheduledTheme(resolveScheduledTheme(now, config));
                 timer = window.setTimeout(apply, getNextScheduledThemeDelay(now, config));
                 return;
             }
@@ -83,7 +95,7 @@ export function ThemeScheduleSync({ schedule }: { schedule: ThemeSchedule }) {
                 }
             }
             if (managed || stored === null) {
-                setTheme(schedule.mode === "dark" ? "dark" : "light");
+                applyScheduledTheme(schedule.mode === "dark" ? "dark" : "light");
             }
         };
 

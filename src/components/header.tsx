@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import { ChevronDown, FileText, Menu, Moon, Sun, Tag as TagIcon } from "lucide-react";
 
 import { clearAutoThemeManagement } from "@/lib/scheduled-theme";
+import { toggleTheme } from "@/lib/theme-transition";
 
 import {
     Sheet,
@@ -543,10 +544,10 @@ export default function Header({ menu = [], appName = "博客", isLoggedIn = fal
                                         {/* 深浅色切换按钮（黑色细边框、无背景、圆角，与下方标签/网站信息风格一致） */}
                                         <button
                                             type="button"
-                                            onClick={() => {
+                                            onClick={(e) => {
                                                 // 手动切主题：解除「定时主题」托管（否则到下一个时段边界会被自动改回去）
                                                 clearAutoThemeManagement();
-                                                setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+                                                toggleTheme(setTheme, { x: e.clientX, y: e.clientY });
                                             }}
                                             className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-foreground/25 text-sm transition-colors hover:border-foreground"
                                         >
