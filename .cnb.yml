@@ -30,8 +30,9 @@
             export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
             corepack enable
             # pnpm 默认的软链农场一解引用体积就爆炸（后端上限 10000 条目 / 512MB），
-            # 这里用 npm 式扁平 node_modules，和 GitHub Actions 保持一致
-            echo "node-linker=hoisted" >> .npmrc
+            # 这里用 npm 式扁平 node_modules，和 GitHub Actions 保持一致。
+            # 必须写 pnpm-workspace.yaml 的 nodeLinker（pnpm 11+ 不再读 .npmrc 的 node-linker）
+            echo "nodeLinker: hoisted" >> pnpm-workspace.yaml
             node -v && pnpm -v
 
         - name: 安装依赖
@@ -92,7 +93,7 @@ main:
             # 版本由 package.json 的 packageManager 决定，见 tag 触发那段说明
             export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
             corepack enable
-            echo "node-linker=hoisted" >> .npmrc
+            echo "nodeLinker: hoisted" >> pnpm-workspace.yaml
             node -v && pnpm -v
 
         - name: 安装依赖

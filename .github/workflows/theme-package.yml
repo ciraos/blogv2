@@ -38,8 +38,14 @@ jobs:
       # 用 hoisted（npm 式扁平）node_modules：pnpm 默认的 .pnpm 软链农场一旦解引用，
       # 同一份包会在几十个 .pnpm/*/node_modules 下反复实体化，条目数与体积都会炸
       # （后端上限：10000 条目 / 512MB 解压）。
+      #
+      # ⚠️ 这个设置必须写进 pnpm-workspace.yaml（key 是 nodeLinker），**不是 .npmrc**：
+      # pnpm 11 起 pnpm 专属设置迁到了 pnpm-workspace.yaml，.npmrc 里的 node-linker 会被
+      # 静默忽略 → 装出来还是 symlink 布局 → standalone 带 25 个软链 → 打包脚本直接拒掉。
       - name: Use hoisted node_modules
-        run: echo "node-linker=hoisted" >> .npmrc
+        # 注意用块标量：值里带 ": " 的纯文本会被 YAML 当成映射，整个 workflow 会判为非法
+        run: |
+          echo "nodeLinker: hoisted" >> pnpm-workspace.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
