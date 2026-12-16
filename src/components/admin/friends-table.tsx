@@ -45,6 +45,7 @@ import { cn, resolveAssetUrl } from "@/lib/utils";
 import { LinkInitialMark } from "@/components/ui/link-initial-mark";
 import { RequiredMark } from "@/components/ui/required-mark";
 import { ACTION_TONE } from "@/lib/action-tones";
+import { compareFriendLinks } from "@/lib/link-order";
 import type { FriendLink, LinkCategory, LinkTag } from "@/types/links";
 
 /** 与 FriendsFilters 联动的筛选条件 */
@@ -352,9 +353,12 @@ export function FriendsTable({ filters }: { filters: FriendsFilterState }) {
         }
     };
 
-    // 排序只作用于当前页已拉取的数据；刷新/翻页后回到后端顺序
+    // 默认顺序与前台一致：sort_order 降序、同权重 id 降序（compareFriendLinks）。
+    // 后端 GET /links 本来就是 sort_order DESC, id DESC；拉回来后本地再排一次，
+    // 保证筛选/翻页拼接后的顺序也严格一致。名称排序是纯前端的浏览方式，只作用于当前页。
     const sortedLinks = (() => {
-        if (!nameSort || links.length === 0) return links;
+        if (links.length === 0) return links;
+        if (!nameSort) return [...links].sort(compareFriendLinks);
         return [...links].sort((a, b) => {
             const na = (a.name || "").localeCompare(b.name || "", "zh-CN");
             return nameSort === "asc" ? na : -na;
@@ -715,7 +719,17 @@ export function FriendsTable({ filters }: { filters: FriendsFilterState }) {
                     onMouseDown={(e) => e.stopPropagation()}
                 >
                     <div className="mb-4 flex items-center justify-between">
-                        <h3 className="text-base font-semibold">编辑友链：{editing.name}</h3>
+                        <h3 className="flex min-w-0 items-center gap-2 text-base font-semibold">
+                            {/* ID 只读，放在标题里：排序同权重时按 id 降序，
+                                在这里能直接看到某条友链的 id，不用去翻接口 */}
+                            <span className="truncate">编辑友链：{editing.name}</span>
+                            <code
+                                title="友链主键 id；排序权重相同时按 id 降序"
+                                className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-normal tabular-nums text-muted-foreground"
+                            >
+                                #{editing.id}
+                            </code>
+                        </h3>
                         <button
                             type="button"
                             onClick={() => setEditing(null)}

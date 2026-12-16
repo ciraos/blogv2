@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { FlinkBanner } from "@/components/(blog)/flink-banner";
 import { LinkApplyConditions } from "@/components/(blog)/link-apply-conditions";
 import { LinkCustomHtml } from "@/components/(blog)/link-custom-html";
@@ -155,7 +155,7 @@ export default async function Link() {
             {visible.length === 0 ? (
                 <EmptyState icon={Link2} title="暂无友情链接" description="还没有通过审核的友链，欢迎在下方申请。" />
             ) : (
-                /* 分区渲染：按分类 id 升序，分区内按友链 id 降序（新友链在前） */
+                /* 分区渲染：按分类 id 升序；分区内由 getLinksGroupedByCategoryApi 按 sort_order 降序排好 */
                 <LinkSections sections={visible} />
             )}
 

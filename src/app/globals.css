@@ -794,6 +794,52 @@ body {
   }
 }
 
+/* ── 「钓鱼」里的文章标题：荧光笔式划重点 ────────────────────────────────
+   和页脚那套（整块圆角胶囊 + 扫光 + 浮起）刻意做成另一种语言：
+   这里不铺整块底色、不位移、不发光 —— 一层淡主色从左往右「刷」过去，
+   同时下划线加粗、文字转主色，像拿荧光笔把标题划出来。
+   伪元素用负 z-index 压在文字后面：锚点本身没有背景色，不会被底色盖住。 */
+.pond-link {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  isolation: isolate;
+  transition:
+    color 220ms ease,
+    border-color 220ms ease;
+}
+
+.pond-link::before {
+  content: "";
+  position: absolute;
+  inset: -1px -3px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 3px;
+  /* 略微倾斜的手绘边：荧光笔不是尺子画出来的 */
+  transform: scaleX(0) skewX(-6deg);
+  transform-origin: left center;
+  background: color-mix(in oklab, var(--primary) 18%, transparent);
+  transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.pond-link:hover,
+.pond-link:focus-visible {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+.pond-link:hover::before,
+.pond-link:focus-visible::before {
+  transform: scaleX(1) skewX(-6deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pond-link::before {
+    transition: none;
+  }
+}
+
 /*! */
 @media screen and (max-width: 768px) {}
 

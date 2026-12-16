@@ -12,7 +12,7 @@ import type {
 } from "@/types/comments";
 import type { LoginUserInfo } from "@/types/auth";
 import type { AdminCreateLinkRequest, AdminUpdateLinkRequest, ExportLinksResponse, FriendLink, ImportLinksRequest, ImportLinksResponse, LinkCategory, LinkCategoryGroup, LinkCategoryPayload, LinkListData, LinkListParams, LinkTag, LinkTagPayload } from "@/types/links";
-import type { AdminCreateEssayRequest, AdminEssayListParams, AdminUpdateEssayRequest, Essay, EssayListData } from "@/types/essays";
+import type { AdminCreateEssayRequest, AdminEssayListParams, AdminUpdateEssayRequest, EssayListData } from "@/types/essays";
 import type {
     AdminMomentItem,
     AdminMomentsListData,
@@ -40,6 +40,7 @@ import type { AdminProductListParams, ProductListData } from "@/types/products";
 import type { AdminDocSeriesListParams, DocSeriesListData } from "@/types/doc-series";
 import type { StoragePolicyListData } from "@/types/storage-policy";
 import type { ThemeListData } from "@/types/themes";
+import { compareFriendLinks } from "@/lib/link-order";
 
 /** 去掉结尾斜杠，避免拼出 `//public/xxx` */
 const trimSlash = (value?: string) => (value ?? "").trim().replace(/\/+$/, "");
@@ -100,11 +101,10 @@ export const BACKEND_ORIGIN = API_URL.replace(/\/api$/i, "");
 export const ARTICLES_TAG = "articles";
 export const COMMENTS_TAG = "comments";
 export const SITE_CONFIG_TAG = "site-config";
-export const ESSAYS_TAG = "essays";
-export const MOMENTS_TAG = "moments";
+const ESSAYS_TAG = "essays";
+const MOMENTS_TAG = "moments";
 export const LINKS_TAG = "links";
 export const PAGES_TAG = "pages";
-export const STATS_TAG = "stats";
 
 export class ApiError extends Error {
     status: number;
@@ -311,15 +311,6 @@ export async function activateApi(publicUserId: string, sign: string): Promise<v
 // （scripts/swagger.yaml「用户认证」），同源代理见 src/app/api/auth/**。
 // 这三个接口匿名可调，所以走 /api/auth/* 而不是需要 cookie 的管理端代理。
 
-/** GET /api/auth/check-email 检查邮箱是否已注册（邮箱不存在时 exists=false） */
-export async function checkEmailApi(email: string): Promise<boolean> {
-    const data = await request<{ exists?: boolean } | null>(
-        `/api/auth/check-email?email=${encodeURIComponent(email)}`,
-        { method: "GET" }
-    );
-    return Boolean(data?.exists);
-}
-
 /**
  * POST /api/auth/forgot-password 请求发送重置邮件。
  * 远端防枚举：邮箱不存在也返回成功，所以调用方不要据此判断邮箱是否存在。
@@ -370,11 +361,6 @@ export interface BasicStatistics {
     yesterday_views: number;
     month_views: number;
     year_views: number;
-}
-
-/** GET /public/statistics/basic 基础统计数据 */
-export function getBasicStatisticsApi(): Promise<BasicStatistics> {
-    return request<BasicStatistics>("/public/statistics/basic", { method: "GET" });
 }
 
 // ===================== 文章 =====================
@@ -516,16 +502,8 @@ export async function searchArticlesClientApi(params: {
 
 // ===================== 友情链接 =====================
 
-/** GET /public/link-categories 公开友链分类列表（包含已批准友链的分类） */
-export function getPublicLinkCategoriesApi(): Promise<LinkCategory[]> {
-    return request<LinkCategory[]>("/public/link-categories", { method: "GET" }, undefined, {
-        revalidate: 60,
-        tags: [LINKS_TAG],
-    });
-}
-
 /** GET /public/links 公开友链列表（分页，支持按分类/标签筛选） */
-export async function getPublicLinksApi(params: LinkListParams = {}): Promise<LinkListData> {
+async function getPublicLinksApi(params: LinkListParams = {}): Promise<LinkListData> {
     const qs = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
         if (value !== undefined && value !== null && value !== "") {
@@ -537,29 +515,6 @@ export async function getPublicLinksApi(params: LinkListParams = {}): Promise<Li
         revalidate: 60,
         tags: [LINKS_TAG],
     });
-}
-
-/** 拉取某分类下的全部友链（分页遍历，按 total 停止） */
-export async function getLinksByCategoryApi(categoryId: number): Promise<FriendLink[]> {
-    const pageSize = 50;
-    const all: FriendLink[] = [];
-    const seen = new Set<number>();
-
-    for (let page = 1; page <= 10; page++) {
-        const data = await getPublicLinksApi({ category_id: categoryId, page, pageSize });
-        for (const link of data.list) {
-            if (!seen.has(link.id)) {
-                seen.add(link.id);
-                all.push(link);
-            }
-        }
-        if (data.list.length === 0 || all.length >= data.total) {
-            break;
-        }
-    }
-    // 后端不提供排序参数（固定 id 升序 = 先添加在前）。
-    // 新添加的友链 id 更大，前端按 id 降序排列，让新友链排在最前。
-    return all.sort((a, b) => b.id - a.id);
 }
 
 /** GET /public/links/random 随机获取友链（num=0 表示全部） */
@@ -599,7 +554,8 @@ export async function getLinksGroupedByCategoryApi(): Promise<LinkCategoryGroup[
         if (list.length === 0 || page * pageSize >= (data.total ?? 0)) break;
     }
 
-    // 按分类分组：分类按 id 升序（保持原有展示顺序）；分类内保持后端返回顺序（= sort_order DESC）
+    // 按分类分组：分类按 id 升序（保持原有展示顺序）；
+    // 分类内用统一的 compareFriendLinks：sort_order 降序、同权重 id 降序（没设权重的回退到 id 降序）
     const grouped = new Map<number, LinkCategoryGroup>();
     for (const link of all) {
         const category = link.category;
@@ -608,6 +564,9 @@ export async function getLinksGroupedByCategoryApi(): Promise<LinkCategoryGroup[
         const group = grouped.get(category.id) ?? { category, links: [] };
         group.links.push(link);
         grouped.set(category.id, group);
+    }
+    for (const group of grouped.values()) {
+        group.links.sort(compareFriendLinks);
     }
 
     return [...grouped.values()].sort((a, b) => a.category.id - b.category.id);
@@ -1026,27 +985,6 @@ export async function submitLinkApplyApi(payload: LinkApplyPayload): Promise<unk
 
 // ===================== 即刻 / 说说（PRO） =====================
 
-/**
- * GET /pro/admin/essays 管理后台即刻列表（需鉴权）
- * 参数：page（默认 1）、page_size（默认 20）、status（1=发布 2=草稿 3=隐藏）
- */
-export async function getAdminEssaysApi(token: string, params: AdminEssayListParams = {}): Promise<EssayListData> {
-    const qs = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) {
-        // 参数均为 number，只跳过 undefined/null
-        if (value !== undefined && value !== null) {
-            qs.set(key, String(value));
-        }
-    }
-    const query = qs.toString();
-    return request<EssayListData>(`/pro/admin/essays${query ? `?${query}` : ""}`, { method: "GET" }, token);
-}
-
-/** GET /pro/admin/essays/{id} 即刻详情（需鉴权） */
-export function getAdminEssayApi(token: string, id: number): Promise<Essay> {
-    return request<Essay>(`/pro/admin/essays/${id}`, { method: "GET" }, token);
-}
-
 /** GET /api/admin/essays 管理后台说说列表（同源代理，浏览器带 cookie，无需显式 token） */
 export async function getAdminEssaysListApi(params: AdminEssayListParams = {}): Promise<EssayListData> {
     const qs = new URLSearchParams();
@@ -1154,14 +1092,6 @@ export interface BasicStats {
     year_views: number;
 }
 
-/** GET /public/statistics/basic 站点访问统计（今日/昨日/本月/年度） */
-export function getPublicBasicStatsApi(): Promise<BasicStats> {
-    return request<BasicStats>("/public/statistics/basic", { method: "GET" }, undefined, {
-        revalidate: 60,
-        tags: [STATS_TAG],
-    });
-}
-
 // ===================== 评论 =====================
 
 export interface RecentComment {
@@ -1220,7 +1150,7 @@ export async function getLatestCommentsApi(params: { page?: number; pageSize?: n
  * GET /public/comments 按目标路径获取评论列表（公开）
  * @param params target_path 必需；page / pageSize 可选
  */
-export async function getCommentsByPathApi(params: {
+async function getCommentsByPathApi(params: {
     target_path: string;
     page?: number;
     pageSize?: number;
@@ -1239,7 +1169,7 @@ export async function getCommentsByPathApi(params: {
 }
 
 /** GET /public/comments/{id}/children 获取某条评论的子评论（博主回复等，公开） */
-export async function getCommentChildrenApi(
+async function getCommentChildrenApi(
     id: string,
     params: { page?: number; pageSize?: number } = {},
 ): Promise<CommentListData> {
@@ -1818,11 +1748,6 @@ export interface AdminAlbumPayload {
     published_at?: string | null;
 }
 
-/** POST /api/admin/albums/add 新增单张图片（需 imageUrl + fileHash） */
-export function addAdminAlbumApi(body: AdminAlbumPayload): Promise<AdminAlbum> {
-    return request<AdminAlbum>("/api/admin/albums/add", { method: "POST", body: JSON.stringify(body) });
-}
-
 /** PUT /api/admin/albums/update/[id] 更新图片信息（远端 imageUrl 必填，需带上原图地址） */
 export function updateAdminAlbumApi(id: number, body: AdminAlbumPayload): Promise<unknown> {
     return request(`/api/admin/albums/update/${id}`, { method: "PUT", body: JSON.stringify(body) });
@@ -2193,11 +2118,6 @@ export interface AdminFolderTreeNode {
     children?: AdminFolderTreeNode[];
 }
 
-/** GET /api/admin/folder/tree/[id] 目录树（「移动/复制」选目标目录用） */
-export function getAdminFolderTreeApi(id: string): Promise<AdminFolderTreeNode[]> {
-    return request(`/api/admin/folder/tree/${encodeURIComponent(id)}`, { method: "GET" });
-}
-
 /** 目录大小统计（远端 GET /folder/size/:id） */
 export interface AdminFolderSize {
     logicalSize: number;
@@ -2259,7 +2179,7 @@ export function toAbsoluteApiUrl(path?: string | null): string {
  *   而 scripts/swagger.yaml 里只有 `/thumbnail/sign/{publicID}`、没有 `/thumbnail/{id}`，
  *   且线上列表是单数 `/file`（swagger 写 `/files`）→ 该 swagger 与线上后端不是同一版本，别照它改。
  */
-export async function getAdminThumbnailSignApi(
+async function getAdminThumbnailSignApi(
     id: string
 ): Promise<{ sign: string; expires?: string } | null> {
     const data = await request<{ sign?: string; expires?: string } | null>(
@@ -2316,11 +2236,6 @@ export async function getAdminDonationsApi(params: AdminDonationListParams = {})
     }
     const query = qs.toString();
     return request<DonationListData>(`/api/admin/donations${query ? `?${query}` : ""}`, { method: "GET" });
-}
-
-/** GET /api/admin/donations/{id} 管理端获取单条打赏记录 */
-export function getAdminDonationApi(id: number): Promise<Donation> {
-    return request<Donation>(`/api/admin/donations/${id}`, { method: "GET" });
 }
 
 /** POST /api/admin/donations 管理端新增打赏记录 */

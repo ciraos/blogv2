@@ -40,19 +40,6 @@ export interface MyOrderItem {
     [key: string]: unknown;
 }
 
-export async function getMyOrdersApi(params: { page?: number; pageSize?: number } = {}): Promise<{
-    orders: MyOrderItem[];
-    total: number;
-    page: number;
-    size: number;
-}> {
-    const qs = new URLSearchParams();
-    if (params.page) qs.set("page", String(params.page));
-    if (params.pageSize) qs.set("page_size", String(params.pageSize));
-    const query = qs.toString();
-    return request(`/api/user/orders${query ? `?${query}` : ""}`, { method: "GET" });
-}
-
 /** 我的会员信息（需登录）：is_member / expire_time 等 */
 export interface MyMembership {
     is_member?: boolean;

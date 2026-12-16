@@ -693,9 +693,6 @@ export function fieldGroupsOf(type: string): StorageFieldGroup[] {
     return STORAGE_POLICY_FIELD_GROUPS[type] ?? STORAGE_POLICY_FIELD_GROUPS.local;
 }
 
-/** 同时落在 settings 里的数值键（max_size 在顶层，chunk_size 在 settings） */
-export const CHUNK_SIZE_KEY = "chunk_size";
-
 // ===================================
 //       大小单位换算（对齐官方 storage/[id]/page.tsx:23-38）
 // ===================================
@@ -717,11 +714,6 @@ export function bytesToHuman(bytes: number, defaultUnit = 1024 * 1024): { value:
         }
     }
     return { value: parseFloat((bytes / defaultUnit).toFixed(2)), unit: defaultUnit };
-}
-
-/** 单位值 → 中文标签（找不到时显示原始数字） */
-export function unitLabel(unit: number): string {
-    return SIZE_UNITS.find((u) => u.value === unit)?.label ?? String(unit);
 }
 
 /** 存储策略公共 ID 只允许 URL 安全字符（后端是 idgen 编码后的字符串） */
@@ -782,17 +774,6 @@ export function deleteAdminStoragePolicyApi(id: string): Promise<unknown> {
  */
 export function getOneDriveAuthUrlApi(id: string): Promise<OneDriveAuthUrlData> {
     return request<OneDriveAuthUrlData>(`${BASE}/onedrive/connect/${encodeURIComponent(id)}`, { method: "GET" });
-}
-
-/**
- * POST /api/admin/storage-policies/onedrive/authorize
- * 远端 POST /policies/authorize/onedrive → 200（handler.go:377-390）
- * ⚠️ 推断项：社区版后端在 OAuth 回调（ConnectOneDrive 生成的 redirect_uri）里通常已经
- * 自己调用了 FinalizeAuth，这个 POST 只在「前端拿到 code/state 再回传」的流程里才需要。
- * 本项目的回调页两条路都会兜住（见 src/app/admin/storage/onedrive/callback/page.tsx）。
- */
-export function completeOneDriveAuthApi(payload: OneDriveAuthorizePayload): Promise<unknown> {
-    return request<unknown>(`${BASE}/onedrive/authorize`, { method: "POST", body: JSON.stringify(payload) });
 }
 
 // ===================================

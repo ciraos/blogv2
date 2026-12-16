@@ -102,11 +102,6 @@ export async function getAdminMembershipPlansApi(): Promise<MembershipPlan[]> {
     return unwrapList<MembershipPlan>(raw).list;
 }
 
-/** GET /pro/admin/membership/plans/{id} —— 套餐详情（官方 membership.ts L26-28） */
-export function getAdminMembershipPlanApi(id: string): Promise<MembershipPlan> {
-    return request<MembershipPlan>(`/api/admin/membership/plans/${encodeURIComponent(id)}`, { method: "GET" });
-}
-
 /** POST /pro/admin/membership/plans —— 新增套餐（官方 membership.ts L33-35） */
 export function createAdminMembershipPlanApi(payload: CreatePlanRequest): Promise<MembershipPlan> {
     return request<MembershipPlan>("/api/admin/membership/plans", {

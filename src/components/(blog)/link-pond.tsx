@@ -69,7 +69,7 @@ export function LinkPond({
                             href={post.link}
                             target="_blank"
                             rel="noopener noreferrer nofollow"
-                            className="border-b-2 border-border/60 px-0.5 font-medium transition-all hover:border-primary hover:bg-primary hover:text-white"
+                            className="pond-link border-b-2 border-border/60 px-0.5 font-medium"
                         >
                             {post.title}
                         </a>

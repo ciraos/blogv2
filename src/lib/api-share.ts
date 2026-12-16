@@ -82,16 +82,6 @@ export async function createShareApi(
     });
 }
 
-/** 我的分享列表 */
-export async function getMySharesApi(): Promise<MyShareList> {
-    return request<MyShareList>("/api/admin/files/share", { method: "GET" });
-}
-
-/** 删除（停用）分享；`shareId` 用创建时返回的 share_id */
-export async function deleteShareApi(shareId: string): Promise<unknown> {
-    return request<unknown>(`/api/admin/files/share/${encodeURIComponent(shareId)}`, { method: "DELETE" });
-}
-
 /** 读分享详情（公开）；带密码的分享要传 sign 才会返回 files */
 export async function getShareInfoApi(shareId: string, sign?: string): Promise<ShareInfo> {
     const query = sign ? `?sign=${encodeURIComponent(sign)}` : "";
