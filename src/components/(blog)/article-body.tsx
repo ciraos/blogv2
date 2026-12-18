@@ -466,8 +466,52 @@ function enhanceTips(root: HTMLElement, cleanupFns: (() => void)[]) {
     });
 }
 
+/**
+ * 兼容旧数据里被「扁平化」的行内隐藏块。
+ *
+ * 早期保存/导出的文章里 `{hide ...}` 可能已经变成这样：
+ *   <span style="color: rgb(255, 255, 255)">查看答案</span>因为西装裤(C 装酷)
+ * 白色文字 = 看不见的「查看答案」按钮，而答案直接裸露在它后面。
+ * 这里把这种残留还原成 `.hide-inline`（按钮 + 隐藏内容），否则它就只是一句白字。
+ */
+function normalizeLegacyInlineHide(root: HTMLElement) {
+    root.querySelectorAll<HTMLElement>("p > span[style]").forEach((span) => {
+        if (span.closest(".hide-inline")) return;
+        const color = span.style.color.replace(/\s+/g, "").toLowerCase();
+        if (color !== "rgb(255,255,255)" && color !== "#fff" && color !== "#ffffff" && color !== "white") return;
+        const label = (span.textContent ?? "").trim();
+        if (!/^查看(答案|隐藏内容|详情)?$/.test(label)) return;
+
+        // 后面还跟着内容才像「按钮 + 答案」
+        let hasContent = false;
+        for (let n = span.nextSibling; n; n = n.nextSibling) {
+            if (n.textContent?.trim()) {
+                hasContent = true;
+                break;
+            }
+        }
+        if (!hasContent) return;
+
+        const wrapper = document.createElement("span");
+        wrapper.className = "hide-inline";
+        const button = document.createElement("span");
+        button.className = "hide-button";
+        button.setAttribute("role", "button");
+        button.setAttribute("tabindex", "0");
+        button.textContent = label;
+        const content = document.createElement("span");
+        content.className = "hide-content";
+        content.style.display = "none";
+        while (span.nextSibling) content.appendChild(span.nextSibling);
+        wrapper.append(button, content);
+        span.replaceWith(wrapper);
+    });
+}
+
 /** 隐藏块 hidden */
 function enhanceHidden(root: HTMLElement) {
+    normalizeLegacyInlineHide(root);
+
     const hideContents = root.querySelectorAll<HTMLElement>(".hide-content");
     hideContents.forEach((content) => {
         content.style.display = "none";
