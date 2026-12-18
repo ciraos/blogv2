@@ -189,11 +189,12 @@ export function maskCodeRegions(md: string): string {
 
 /**
  * 解析 `{btn` 与 `}` 之间的参数串（未知参数忽略；值可带引号，引号内允许空格）。
+ * 也支持括号里带空格的值（如 `bg=rgb(255, 114, 66)`）：按最外层的 (...…) 整段吃下来。
  * 键的取值表当参数传进来，将来加短代码时可以复用同一套正则。
  */
 export function parseParams(body: string, keys: readonly string[]): Record<string, string> {
     const raw: Record<string, string> = {};
-    const re = /([A-Za-z][A-Za-z0-9_-]*)\s*=\s*("[^"]*"|'[^']*'|[^\s}]+)/g;
+    const re = /([A-Za-z][A-Za-z0-9_-]*)\s*=\s*("[^"]*"|'[^']*'|[^\s}]+\([^)]*\)|[^\s}]+)/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(body))) {
         const key = m[1].toLowerCase();
