@@ -450,7 +450,12 @@ export function patchArticleButtons(contentMd: string, contentHtml: string): str
         // ── 块级布局：layout=block → 外面包一层 .btn-container（左=默认档 / 中 / 右）──
         const position = sc.position === "center" || sc.position === "right" ? sc.position : null;
         const containerClass = `btn-container${position ? ` btn-container-${position}` : ""}`;
-        const isBlock = sc.layout === "block";
+        // 文档里 layout=block 必写；但历史内容里有只写 position（丢了 layout）的按钮，写了位置就按块级意图处理
+        const isBlock =
+            sc.layout === "block" ||
+            sc.position === "left" ||
+            sc.position === "center" ||
+            sc.position === "right";
         const enclosing = isBlock ? findEnclosingContainer(contentHtml, anchor.start) : null;
         const alreadyBlockClass = anchor.classAttr.classes.includes("layout-block");
         const paragraph = isBlock && !alreadyBlockClass ? findParagraphOnlyRange(contentHtml, anchor) : null;

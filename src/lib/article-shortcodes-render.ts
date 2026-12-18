@@ -325,8 +325,15 @@ function renderButtons(md: string): string {
             ? `<a class="${classes.join(" ")}" href="${esc(params.url)}" title="${esc(params.text || "")}" target="_blank" rel="external nofollow noreferrer noopener">${inner}</a>`
             : `<span class="${classes.join(" ")}" title="${esc(params.text || "")}">${inner}</span>`;
 
-        const isBlock = params.layout === "block";
-        const position = params.position === "center" || params.position === "right" ? params.position : "";
+        const positionParam = params.position;
+        const position = positionParam === "center" || positionParam === "right" ? positionParam : "";
+        // 文档说 position 只在 layout=block 时有效；但历史内容里出现过只写 position（layout=block 丢了）
+        // 的按钮（例如示例文章「块级按钮（左中右）」）。既然写了位置，就按块级按钮处理。
+        const isBlock =
+            params.layout === "block" ||
+            positionParam === "left" ||
+            positionParam === "center" ||
+            positionParam === "right";
         return isBlock
             ? asBlock(`<div class="btn-container${position ? ` btn-container-${position}` : ""}">${anchor}</div>`)
             : anchor;
