@@ -239,6 +239,12 @@ function MarkdownEditorImpl({
                     onChange={onEditorChange}
                     height={height}
                     /**
+                     * 关掉语法高亮层时要用 md-editor--plain 这个类给 .w-md-editor-text 定高，
+                     * 否则 textarea 的 height:100% 会落到高度 auto 的父级上 → 塌成约 100px，
+                     * 编辑区下半截变成一大片空白。见 globals.css 里同名规则。
+                     */
+                    className={highlight ? "md-editor--highlight" : "md-editor--plain"}
+                    /**
                      * 默认 `edit`，**不要** `live`。
                      *
                      * 原因（2026-10 反馈"编辑页上下滚动很卡"）：`preview="live"` 会在编辑器旁常驻

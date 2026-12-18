@@ -5519,6 +5519,16 @@ body:has(.one-image-hero) .main {
   height: 0;
 }
 
+/* ---------- 关掉语法高亮层后，textarea 要撑满编辑区 ----------
+ * @uiw/react-md-editor 的 .w-md-editor-text-input 是 position:absolute + height:100%，
+ * 正常靠 .w-md-editor-text 被高亮 <pre> 撑出内容高度；一旦 highlightEnable=false，
+ * 父级只剩 min-height:100%（height 仍是 auto）→ 百分比高度解析不了，textarea 塌成默认的
+ * 约 100px：编辑器里只能看到一个 ~6 行的小窗口，下面是一大片空白，滚轮也只是在这个小窗里滚。
+ * 给 .w-md-editor-text 一个确定高度，textarea 拿满整块编辑区、自己内部滚动。 */
+.w-md-editor.md-editor--plain .w-md-editor-text {
+  height: 100%;
+}
+
 /* ===================== 编辑部风（Editorial）布局层 =====================
  * 目标：摆脱「胶囊导航 + 圆角卡片堆叠」的观感，用衬线标题 / 日期列 / 发丝线建立层次。
  * 只作用于前台外壳（#CIRAOS）的排版，文章正文 .article-body 与评论正文保持原样。 */
