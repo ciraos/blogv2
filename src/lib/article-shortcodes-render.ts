@@ -253,14 +253,14 @@ function renderHidden(md: string): string {
     const blockRe = /^:::\s*hidden\b([^\n]*)\n([\s\S]*?)\n:::\s*$/gm;
     return replaceOutsideCode(md, blockRe, (head: string, body: string) => {
         const params = parseParams(head ?? "", HIDDEN_KEYS);
-        const display = params.display || "查看答案";
+        const display = params.display || "查看隐藏内容";
         const style = [params.bg && `background-color:${params.bg}`, params.color && `color:${params.color}`]
             .filter(Boolean)
             .join(";");
         const attr = style ? ` style="${esc(style)}"` : "";
         return (
             `\n\n<div class="hide-block"><div class="hide-button"${attr} role="button" tabindex="0">${escText(display)}</div>` +
-            `<div class="hide-content">\n\n${body.trim()}\n\n</div></div>\n\n`
+            `<div class="hide-content" style="display:none">\n\n${body.trim()}\n\n</div></div>\n\n`
         );
     });
 }
@@ -270,7 +270,7 @@ function renderHideInline(md: string): string {
     const re = /\{hide\b([^}]*)\}([\s\S]*?)\{\/hide\}/g;
     return replaceOutsideCode(md, re, (head: string, inner: string) => {
         const params = parseParams(head ?? "", HIDDEN_KEYS);
-        const display = params.display || "查看答案";
+        const display = params.display || "查看";
         const style = [params.bg && `background-color:${params.bg}`, params.color && `color:${params.color}`]
             .filter(Boolean)
             .join(";");
