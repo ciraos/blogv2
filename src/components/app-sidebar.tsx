@@ -104,6 +104,8 @@ export function AppSidebar({
   user,
   config,
   isPro = true,
+  backendVersion = null,
+  backendCommit = null,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   /** 当前登录用户（由 admin layout 从 /user/info 获取） */
@@ -112,6 +114,10 @@ export function AppSidebar({
   config?: SiteConfig
   /** 后端是否 PRO 版：社区版把带 `pro: true` 的菜单项整条隐藏（默认 true，避免接口抖动时误伤） */
   isPro?: boolean
+  /** 后端版本号（来自 GET /version） */
+  backendVersion?: string | null
+  /** 后端 commit（悬停提示用） */
+  backendCommit?: string | null
 }) {
   // 社区版：过滤掉标记了 pro 的子项；某分组过滤后没有子项则整组不渲染
   const navMain = isPro
@@ -149,11 +155,16 @@ export function AppSidebar({
                 <CommandIcon className="size-5! shrink-0" />
             )}
             {/* 站名走前台的衬线刊头字，后台与前台是同一个产品，不该在两处换字体 */}
-            <span className="editorial-serif truncate text-[15px] leading-none font-semibold">{config?.APP_NAME}</span>
-            {/* 前端版本号（package.json → 构建时注入，与后端版本无关）。纯灰小字，不加底色 */}
-            <span className="shrink-0 font-mono text-[10px] font-normal tabular-nums text-muted-foreground/80">
-              {APP_VERSION_LABEL}
-            </span>
+            <div className="flex min-w-0 flex-1 flex-col leading-none">
+              <span className="editorial-serif truncate text-[15px] leading-none font-semibold">{config?.APP_NAME}</span>
+              {/* 前端版本（package.json → 构建时注入）+ 后端版本（GET /version）。纯灰小字，不加底色 */}
+              <span
+                className="mt-1 truncate font-mono text-[10px] font-normal tabular-nums text-muted-foreground/80"
+                title={`前端 ${APP_VERSION_LABEL} · 后端 ${backendVersion ?? "未知"}${backendCommit ? `（${backendCommit}）` : ""}`}
+              >
+                前端 {APP_VERSION_LABEL} · 后端 {backendVersion ?? "—"}
+              </span>
+            </div>
           </div>
         </div>
       </SidebarHeader>

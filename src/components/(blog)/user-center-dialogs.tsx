@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Link2, Lock, Pencil, Ticket, X } from "lucide-react";
+import { ArrowLeft, Bell, Link2, Loader2, Lock, Pencil, Send, Ticket, X } from "lucide-react";
 import { toast } from "sonner";
 
 import {
     ApiError,
     bindOAuthProviderApi,
-    getMySupportTicketsApi,
     getNotificationSettingsApi,
     getOAuthBindingsApi,
     unbindOAuthProviderApi,
@@ -15,6 +14,8 @@ import {
     updateUserPasswordApi,
     updateUserProfileApi,
 } from "@/lib/api";
+import { getMySupportTicketsApi, getUserTicketApi, replyUserTicketApi } from "@/lib/api-shop";
+import type { Ticket as SupportTicket, TicketDetail } from "@/lib/api-membership";
 import styles from "./user-center.module.css";
 
 /** 统一取错误文案（后端 ApiError 的 message，兜底给默认提示） */
@@ -572,38 +573,54 @@ interface MyTicketsDialogProps {
     onClose: () => void;
 }
 
+const TICKET_STATUS_META: Record<string, { text: string; className: string }> = {
+    OPEN: { text: "待处理", className: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+    REPLIED: { text: "已回复", className: "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+    CLOSED: { text: "已关闭", className: "border-border bg-muted text-muted-foreground" },
+};
+
+function ticketStatusMeta(status?: string) {
+    return TICKET_STATUS_META[status ?? ""] ?? { text: status || "未知状态", className: "border-border bg-muted text-muted-foreground" };
+}
+
+function formatTicketTime(iso?: string): string {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    return date.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+}
+
 /**
- * 我的工单：列表接口尚未开放。
- *
- * PRO 后端只有管理端列表（/pro/admin/support/tickets）与用户侧「按 ID 查详情 / 回复」
- * （/pro/support/tickets/{id}），没有用户侧列表；这里请求 /api/user/support-tickets，
- * 失败时展示「后端暂未开放」，等 PRO 补上同路径后自动变成真实列表。
+ * 我的工单：用户侧列表（/pro/support/tickets/my）+ 按 ID 查详情（/pro/support/tickets/{id}）
+ * + 回复（/pro/support/tickets/{id}/reply）。均经同源代理 /api/user/support-tickets* 转发。
  */
 export function MyTicketsDialog({ open, onClose }: MyTicketsDialogProps) {
-    const [list, setList] = useState<unknown[] | null>(null);
+    const [list, setList] = useState<SupportTicket[]>([]);
     const [loading, setLoading] = useState(true);
-    const [unavailable, setUnavailable] = useState(false);
+    const [loadError, setLoadError] = useState("");
+    const [refreshKey, setRefreshKey] = useState(0);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [detail, setDetail] = useState<TicketDetail | null>(null);
+    const [detailLoading, setDetailLoading] = useState(false);
+    const [detailError, setDetailError] = useState("");
+    const [replyText, setReplyText] = useState("");
+    const [sending, setSending] = useState(false);
 
     useEscapeToClose(open, onClose);
 
     useEffect(() => {
         if (!open) return;
         let cancelled = false;
-        getMySupportTicketsApi()
+        getMySupportTicketsApi({ page: 1, page_size: 50 })
             .then((data) => {
                 if (cancelled) return;
-                const items = Array.isArray(data)
-                    ? data
-                    : data && typeof data === "object"
-                      ? ((data as Record<string, unknown>).list ?? (data as Record<string, unknown>).items ?? [])
-                      : [];
-                setList(Array.isArray(items) ? items : []);
+                setList(data.list);
+                setLoadError("");
             })
             .catch((err) => {
                 if (cancelled) return;
-                setList(null);
-                setUnavailable(true);
-                if (!(err instanceof ApiError)) toast.error(errorText(err, "读取工单失败"));
+                setList([]);
+                setLoadError(errorText(err, "读取工单失败"));
             })
             .finally(() => {
                 if (!cancelled) setLoading(false);
@@ -611,9 +628,78 @@ export function MyTicketsDialog({ open, onClose }: MyTicketsDialogProps) {
         return () => {
             cancelled = true;
         };
-    }, [open]);
+    }, [open, refreshKey]);
+
+    useEffect(() => {
+        if (!open || !selectedId) return;
+        let cancelled = false;
+        getUserTicketApi(selectedId)
+            .then((data) => {
+                if (cancelled) return;
+                setDetail(data);
+                setDetailError("");
+            })
+            .catch((err) => {
+                if (cancelled) return;
+                setDetail(null);
+                setDetailError(errorText(err, "读取工单详情失败"));
+            })
+            .finally(() => {
+                if (!cancelled) setDetailLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [open, selectedId]);
+
+    function openTicket(ticket: SupportTicket) {
+        setSelectedId(ticket.id);
+        setDetail(null);
+        setDetailError("");
+        setReplyText("");
+        setDetailLoading(true);
+    }
+
+    function backToList() {
+        setSelectedId(null);
+        setDetail(null);
+        setDetailError("");
+        setReplyText("");
+        setDetailLoading(false);
+        setRefreshKey((value) => value + 1);
+    }
+
+    function retryList() {
+        setLoading(true);
+        setLoadError("");
+        setRefreshKey((value) => value + 1);
+    }
+
+    async function sendReply() {
+        const content = replyText.trim();
+        if (!content || !selectedId || sending) return;
+        setSending(true);
+        try {
+            await replyUserTicketApi(selectedId, content);
+            setReplyText("");
+            try {
+                const fresh = await getUserTicketApi(selectedId);
+                setDetail(fresh);
+            } catch {
+                // 详情刷新失败不阻塞提示
+            }
+            setRefreshKey((value) => value + 1);
+            toast.success("回复已发送");
+        } catch (err) {
+            toast.error(errorText(err, "发送失败"));
+        } finally {
+            setSending(false);
+        }
+    }
 
     if (!open) return null;
+
+    const messages = detail?.messages ?? [];
 
     return (
         <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-labelledby="my-tickets-title" onClick={onClose}>
@@ -624,27 +710,165 @@ export function MyTicketsDialog({ open, onClose }: MyTicketsDialogProps) {
 
                 <div className={styles.dialogHeader}>
                     <span className={styles.dialogHeaderIcon}><Ticket /></span>
-                    <h2 id="my-tickets-title" className={styles.dialogTitle}>我的工单</h2>
+                    <h2 id="my-tickets-title" className={styles.dialogTitle}>
+                        {selectedId ? "工单详情" : "我的工单"}
+                    </h2>
                 </div>
 
                 <div className={styles.dialogBody}>
-                    {loading ? (
+                    {selectedId ? (
+                        <div className="space-y-3">
+                            <button
+                                type="button"
+                                onClick={backToList}
+                                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                                <ArrowLeft className="size-3.5" aria-hidden />
+                                返回工单列表
+                            </button>
+
+                            {detailLoading ? (
+                                <div className={styles.loadingContainer} style={{ minHeight: "120px" }}>
+                                    <div className={styles.spinner} />
+                                </div>
+                            ) : detailError ? (
+                                <div className={styles.settingAlert}>{detailError}</div>
+                            ) : detail ? (
+                                <>
+                                    <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <div className="truncate text-sm font-medium">{detail.subject}</div>
+                                                <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                                    {detail.ticket_no} · {formatTicketTime(detail.created_at)}
+                                                </div>
+                                            </div>
+                                            <span
+                                                className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${ticketStatusMeta(detail.status).className}`}
+                                            >
+                                                {ticketStatusMeta(detail.status).text}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="max-h-64 space-y-3 overflow-y-auto rounded-lg border border-border/60 p-3">
+                                        {messages.length === 0 ? (
+                                            <div className="py-6 text-center text-xs text-muted-foreground">暂无消息记录</div>
+                                        ) : (
+                                            messages.map((message) => {
+                                                const isUser = message.sender_type === "USER";
+                                                return (
+                                                    <div
+                                                        key={message.id}
+                                                        className={`flex gap-2 ${isUser ? "flex-row-reverse" : ""}`}
+                                                    >
+                                                        <span
+                                                            className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-medium text-white ${
+                                                                isUser ? "bg-primary" : "bg-emerald-500"
+                                                            }`}
+                                                        >
+                                                            {isUser ? "我" : "客服"}
+                                                        </span>
+                                                        <div className={`max-w-[78%] ${isUser ? "text-right" : ""}`}>
+                                                            <div
+                                                                className={`inline-block rounded-lg px-3 py-2 text-left text-xs leading-relaxed break-words whitespace-pre-wrap ${
+                                                                    isUser
+                                                                        ? "bg-primary/10 text-foreground"
+                                                                        : "bg-muted text-foreground"
+                                                                }`}
+                                                            >
+                                                                {message.content}
+                                                            </div>
+                                                            <div className="mt-1 text-[10px] text-muted-foreground">
+                                                                {formatTicketTime(message.created_at)}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+
+                                    {detail.status === "CLOSED" ? (
+                                        <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-center text-xs text-muted-foreground">
+                                            该工单已关闭
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-2">
+                                            <textarea
+                                                value={replyText}
+                                                onChange={(event) => setReplyText(event.target.value)}
+                                                onKeyDown={(event) => {
+                                                    if (event.ctrlKey && event.key === "Enter") {
+                                                        event.preventDefault();
+                                                        void sendReply();
+                                                    }
+                                                }}
+                                                rows={2}
+                                                placeholder="输入回复内容…（Ctrl+Enter 发送）"
+                                                className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-xs leading-relaxed outline-none transition-colors focus:border-primary"
+                                            />
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[10px] text-muted-foreground">支持纯文本消息</span>
+                                                <button
+                                                    type="button"
+                                                    disabled={sending || !replyText.trim()}
+                                                    onClick={() => void sendReply()}
+                                                    className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    {sending ? (
+                                                        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                                                    ) : (
+                                                        <Send className="size-3.5" aria-hidden />
+                                                    )}
+                                                    发送
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </>
+                            ) : null}
+                        </div>
+                    ) : loading ? (
                         <div className={styles.loadingContainer} style={{ minHeight: "100px" }}>
                             <div className={styles.spinner} />
                         </div>
-                    ) : unavailable ? (
-                        <div className={styles.settingAlert}>
-                            当前后端还没有提供「用户侧工单列表」接口（PRO 模块目前只有管理端列表），
-                            接口开放后这里会自动显示你的工单。
+                    ) : loadError ? (
+                        <div className="space-y-2">
+                            <div className={styles.settingAlert}>{loadError}</div>
+                            <div className="flex justify-center">
+                                <button type="button" className={styles.btnSecondary} onClick={retryList}>
+                                    重试
+                                </button>
+                            </div>
                         </div>
-                    ) : !list || list.length === 0 ? (
+                    ) : list.length === 0 ? (
                         <div className={styles.settingAlert}>还没有工单记录。</div>
                     ) : (
-                        <div className={styles.settingRow}>
-                            <div className={styles.settingInfo}>
-                                <div className={styles.settingLabel}>共 {list.length} 条工单</div>
-                                <div className={styles.settingDesc}>详情页尚未实现</div>
-                            </div>
+                        <div className="space-y-2">
+                            {list.map((ticket) => {
+                                const meta = ticketStatusMeta(ticket.status);
+                                return (
+                                    <button
+                                        key={ticket.id}
+                                        type="button"
+                                        onClick={() => openTicket(ticket)}
+                                        className="flex w-full items-center justify-between gap-3 rounded-lg border border-border/70 bg-background px-3 py-2.5 text-left transition-colors hover:border-primary/50"
+                                    >
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-sm font-medium">{ticket.subject}</span>
+                                            <span className="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground">
+                                                {ticket.ticket_no} · {formatTicketTime(ticket.created_at)}
+                                            </span>
+                                        </span>
+                                        <span
+                                            className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.className}`}
+                                        >
+                                            {meta.text}
+                                        </span>
+                                    </button>
+                                );
+                            })}
                         </div>
                     )}
                 </div>

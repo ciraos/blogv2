@@ -10,6 +10,8 @@
  * 走 `/api/*` 同源代理（和其余公开接口同一套，见 lib/api.ts 的 request 实现约定）。
  */
 
+import type { CaptchaPayload } from "@/lib/captcha";
+
 export interface SubscribeError {
     message: string;
 }
@@ -34,10 +36,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /** 发送邮箱验证码（60 秒冷却由调用方控制） */
-export async function sendSubscribeCodeApi(email: string): Promise<void> {
+export async function sendSubscribeCodeApi(email: string, captcha?: CaptchaPayload): Promise<void> {
     await request<null>("/public/subscribe/code", {
         method: "POST",
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, ...(captcha ?? {}) }),
     });
 }
 

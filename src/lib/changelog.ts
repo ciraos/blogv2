@@ -1,4 +1,4 @@
-import { API_URL } from "@/lib/api";
+import { getBackendVersionInfo } from "@/lib/backend-version";
 
 /**
  * 版本更新日志的数据源：官方官网的 changelog 接口（官方前端 /update 页用的就是它）。
@@ -66,18 +66,8 @@ export async function getChangelogEntries(limit = CHANGELOG_LIMIT): Promise<Chan
     }
 }
 
-/** 当前安装的后端版本（GET /pro/version，公开）：取不到返回 null */
+/** 当前安装的后端版本（GET /version，社区版与 PRO 都有）：取不到返回 null */
 export async function getInstalledVersion(): Promise<string | null> {
-    if (!API_URL) return null;
-    try {
-        const res = await fetch(`${API_URL}/pro/version`, {
-            next: { revalidate: 600 },
-            headers: { Accept: "application/json" },
-        });
-        if (!res.ok) return null;
-        const json = (await res.json()) as { data?: { version?: string; community_version?: string } };
-        return json?.data?.version ?? json?.data?.community_version ?? null;
-    } catch {
-        return null;
-    }
+    const info = await getBackendVersionInfo();
+    return info?.version ?? null;
 }

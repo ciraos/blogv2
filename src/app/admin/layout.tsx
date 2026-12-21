@@ -21,6 +21,7 @@ import { resolveAppearance } from "@/lib/appearance";
 import { resolveThemeSchedule } from "@/lib/scheduled-theme";
 import { isAdminUser } from "@/lib/auth";
 import { getBackendEdition } from "@/lib/edition";
+import { getBackendVersionInfo } from "@/lib/backend-version";
 import { getSiteConfigs, resolveSiteIcons } from "@/lib/site-config";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -63,6 +64,8 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
 
     // 后端发行版：社区版隐藏侧边栏里带 PRO 标记的页面（工单 / 会员 / 订单等只存在于 PRO 模块）
     const isPro = (await getBackendEdition()) === "pro";
+    // 后端版本号（GET /version，公开；1 小时缓存）显示在侧边栏顶部
+    const backendVersion = await getBackendVersionInfo();
 
     return (
         <html lang="zh-CN" suppressHydrationWarning data-skin={appearance.skinId}>
@@ -93,7 +96,13 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
                         <SidebarProvider className="h-dvh overflow-hidden">
                         {/* 移动端：路由变化后自动收起侧边栏抽屉 */}
                         <SidebarMobileAutoClose />
-                            <AppSidebar user={navUser} config={config} isPro={isPro} />
+                            <AppSidebar
+                                user={navUser}
+                                config={config}
+                                isPro={isPro}
+                                backendVersion={backendVersion?.version ?? null}
+                                backendCommit={backendVersion?.commit ?? null}
+                            />
                             <main className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-5 py-1.5">
                                 <SidebarTriggerFallback />
                                 {/* 内容区是 flex 列。注意这里**不能**给所有页面根节点加 min-h-0/flex-auto：

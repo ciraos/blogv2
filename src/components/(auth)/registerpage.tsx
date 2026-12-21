@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useCaptcha } from "@/components/ui/captcha-field";
 
 import { ApiError, registerApi } from "@/lib/api";
 
@@ -28,6 +29,7 @@ export function RegisterPage() {
     const [loading, setLoading] = useState(false);
     /** 非空 = 注册成功且站点开启了邮箱激活：此时不跳登录，改显示「去邮箱激活」提示 */
     const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+    const captcha = useCaptcha();
 
     function validate(): string | null {
         if (!nickname.trim()) {
@@ -57,11 +59,22 @@ export function RegisterPage() {
             setError(invalid);
             return;
         }
+        const captchaError = captcha.validate();
+        if (captchaError) {
+            setError(captchaError);
+            return;
+        }
 
         setLoading(true);
         try {
             // 注册走本应用同源路由 /api/auth/register（服务端转发）
-            const { activationRequired } = await registerApi(nickname.trim(), email.trim(), password, repeatPassword);
+            const { activationRequired } = await registerApi(
+                nickname.trim(),
+                email.trim(),
+                password,
+                repeatPassword,
+                captcha.payload
+            );
             if (activationRequired) {
                 // 开了邮箱激活：账号此时是未激活状态，登录会失败，先让用户去邮箱点链接
                 setPendingEmail(email.trim());
@@ -74,6 +87,7 @@ export function RegisterPage() {
             } else {
                 setError("注册失败，请稍后重试");
             }
+            captcha.reset();
         } finally {
             setLoading(false);
         }
@@ -175,6 +189,7 @@ export function RegisterPage() {
                             onChange={(event) => setRepeatPassword(event.target.value)}
                         />
                     </Field>
+                    {captcha.element}
                 </FieldGroup>
 
                 {error && <p className="text-sm text-destructive">{error}</p>}

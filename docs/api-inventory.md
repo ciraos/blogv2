@@ -2,11 +2,11 @@
 
 > 由 `pnpm api:inventory` 从 `src/app/api/**/route.ts` + `src/lib/api*.ts` 扫描生成，**不要手改**。
 > 这是本站「真正调用过」的接口 = 唯一可信的接口事实源；
-> `scripts/swagger.yaml`（社区版部分导出、含过时路径）与 Apifox 分享文档（缺 PRO/插件/缓存/社区问答模块）都不能当此用，见 [api-known-issues.md](./api-known-issues.md)。
+> `scripts/swagger.yaml`（社区版部分导出、含过时路径）与 Apifox 分享文档（缺 PRO/插件/缓存等模块）都不能当此用，见 [api-known-issues.md](./api-known-issues.md)。
 
-- 接口数（方法+路径去重）：**303**
-- 采集自：211 个同源代理路由 + `src/lib/api*.ts` 的服务端直连
-- 生成时间：2026-12-14 05:53:15
+- 接口数（方法+路径去重）：**316**
+- 采集自：222 个同源代理路由 + `src/lib/api*.ts` 的服务端直连
+- 生成时间：2026-12-21 04:05:28
 
 ## 清单
 
@@ -95,6 +95,7 @@
 | DELETE | `/file/upload` | `/api/admin/file/upload` | `src/app/api/admin/file/upload/route.ts` |
 | PUT | `/file/upload` | `/api/admin/file/upload` | `src/app/api/admin/file/upload/route.ts` |
 | POST | `/file/upload/{p}/{p}` | `/api/admin/file/upload/[sessionId]/[index]` | `src/app/api/admin/file/upload/[sessionId]/[index]/route.ts` |
+| POST | `/file/upload/finalize` | `/api/admin/file/upload/finalize` | `src/app/api/admin/file/upload/finalize/route.ts` |
 | DELETE | `/files/share/{p}` | `/api/admin/files/share/[id]` | `src/app/api/admin/files/share/[id]/route.ts` |
 | GET | `/files/share/{p}` | `/api/share/[id]` | `src/app/api/share/[id]/route.ts` |
 | GET | `/files/share/{p}/download/{p}` | `/api/share/[id]/download/[fileId]` | `src/app/api/share/[id]/download/[fileId]/route.ts` |
@@ -123,6 +124,7 @@
 | POST | `/links/health-check` | `/api/admin/links/health-check` | `src/app/api/admin/links/health-check/route.ts` |
 | GET | `/links/health-check/status` | `/api/admin/links/health-check/status` | `src/app/api/admin/links/health-check/status/route.ts` |
 | POST | `/links/import` | `/api/admin/links/import` | `src/app/api/admin/links/import/route.ts` |
+| PUT | `/links/sort` | `/api/admin/links/sort` | `src/app/api/admin/links/sort/route.ts` |
 | DELETE | `/links/tags` | `/api/admin/links/tags/[id]` | `src/app/api/admin/links/tags/[id]/route.ts` |
 | GET | `{p}/links/tags` | `/api/admin/links/tags` | `src/app/api/admin/links/tags/route.ts` |
 | POST | `/links/tags` | `/api/admin/links/tags` | `src/app/api/admin/links/tags/route.ts` |
@@ -166,10 +168,8 @@
 | PUT | `/pro/admin/donations/{p}` | `/api/admin/donations/[id]` | `src/app/api/admin/donations/[id]/route.ts` |
 | GET | `/pro/admin/donations/export` | `/api/admin/donations/export` | `src/app/api/admin/donations/export/route.ts` |
 | POST | `/pro/admin/donations/import` | `/api/admin/donations/import` | `src/app/api/admin/donations/import/route.ts` |
-| * | `/pro/admin/essays` | `（服务端直连）` | `src/lib/api.ts` |
 | GET | `/pro/admin/essays` | `/api/admin/essays` | `src/app/api/admin/essays/route.ts` |
 | POST | `/pro/admin/essays` | `/api/admin/essays` | `src/app/api/admin/essays/route.ts` |
-| * | `/pro/admin/essays/{p}` | `（服务端直连）` | `src/lib/api.ts` |
 | DELETE | `/pro/admin/essays/{p}` | `/api/admin/essays/[id]` | `src/app/api/admin/essays/[id]/route.ts` |
 | PUT | `/pro/admin/essays/{p}` | `/api/admin/essays/[id]` | `src/app/api/admin/essays/[id]/route.ts` |
 | POST | `/pro/admin/essays/batch-delete` | `/api/admin/essays/batch` | `src/app/api/admin/essays/batch/route.ts` |
@@ -223,11 +223,14 @@
 | DELETE | `/pro/admin/variants/{p}` | `/api/admin/variants/[id]` | `src/app/api/admin/variants/[id]/route.ts` |
 | GET | `/pro/admin/variants/{p}/stock` | `/api/admin/variants/[id]/stock` | `src/app/api/admin/variants/[id]/stock/route.ts` |
 | POST | `/pro/admin/variants/{p}/stock/import` | `/api/admin/variants/[id]/stock` | `src/app/api/admin/variants/[id]/stock/route.ts` |
+| * | `/pro/donations` | `（服务端直连）` | `src/lib/api.ts` |
 | GET | `/pro/donations/total` | `/api/admin/donations/total` | `src/app/api/admin/donations/total/route.ts` |
 | POST | `/pro/donations/total` | `/api/admin/donations/total` | `src/app/api/admin/donations/total/route.ts` |
 | * | `/pro/essays` | `（服务端直连）` | `src/lib/api.ts` |
 | POST | `/pro/essays/upload-image` | `/api/admin/essays/upload-image` | `src/app/api/admin/essays/upload-image/route.ts` |
+| * | `/pro/membership/my` | `（服务端直连）` | `src/lib/api-shop.ts` |
 | GET | `/pro/membership/my` | `/api/user/membership` | `src/app/api/user/membership/route.ts` |
+| * | `/pro/membership/plans` | `（服务端直连）` | `src/lib/api-shop.ts` |
 | GET | `/pro/membership/plans` | `/api/public/membership/plans` | `src/app/api/public/membership/plans/route.ts` |
 | * | `/pro/moments` | `（服务端直连）` | `src/lib/api.ts` |
 | * | `/pro/moments/randompost` | `（服务端直连）` | `src/lib/api.ts` |
@@ -245,14 +248,25 @@
 | POST | `/pro/payment/config/{p}/test` | `/api/pro/payment/config/[provider]/test` | `src/app/api/pro/payment/config/[provider]/test/route.ts` |
 | POST | `/pro/payment/config/{p}/toggle` | `/api/pro/payment/config/[provider]/toggle` | `src/app/api/pro/payment/config/[provider]/toggle/route.ts` |
 | GET | `/pro/payment/config/details` | `/api/pro/payment/config/details` | `src/app/api/pro/payment/config/details/route.ts` |
+| POST | `/pro/payment/membership/order` | `/api/user/membership/order` | `src/app/api/user/membership/order/route.ts` |
+| GET | `/pro/payment/order/{p}` | `/api/public/payment/order/[orderNo]` | `src/app/api/public/payment/order/[orderNo]/route.ts` |
+| POST | `/pro/payment/product/order` | `/api/public/product/order` | `src/app/api/public/product/order/route.ts` |
+| POST | `/pro/payment/product/recover` | `/api/public/product/recover` | `src/app/api/public/product/recover/route.ts` |
+| GET | `/pro/payment/status` | `/api/public/payment/status` | `src/app/api/public/payment/status/route.ts` |
+| * | `/pro/products` | `（服务端直连）` | `src/lib/api-shop.ts` |
 | GET | `/pro/products` | `/api/public/products` | `src/app/api/public/products/route.ts` |
-| GET | `/pro/support/tickets` | `/api/user/support-tickets` | `src/app/api/user/support-tickets/route.ts` |
+| * | `/pro/products/{p}` | `（服务端直连）` | `src/lib/api-shop.ts` |
+| GET | `/pro/support/tickets/{p}` | `/api/user/support-tickets/[id]` | `src/app/api/user/support-tickets/[id]/route.ts` |
+| POST | `/pro/support/tickets/{p}/reply` | `/api/user/support-tickets/[id]/reply` | `src/app/api/user/support-tickets/[id]/reply/route.ts` |
+| GET | `/pro/support/tickets/my` | `/api/user/support-tickets` | `src/app/api/user/support-tickets/route.ts` |
 | * | `/public/album-categories` | `（服务端直连）` | `src/lib/api.ts` |
 | * | `/public/albums` | `（服务端直连）` | `src/lib/api.ts` |
 | * | `/public/articles` | `（服务端直连）` | `src/lib/api.ts` |
 | * | `/public/articles/{p}` | `（服务端直连）` | `src/lib/api.ts` |
 | * | `/public/articles/archives` | `（服务端直连）` | `src/lib/api.ts` |
 | * | `/public/articles/random` | `（服务端直连）` | `src/lib/api.ts` |
+| GET | `/public/captcha/config` | `/api/public/captcha/config` | `src/app/api/public/captcha/config/route.ts` |
+| GET | `/public/captcha/image` | `/api/public/captcha/image` | `src/app/api/public/captcha/image/route.ts` |
 | * | `/public/comments` | `（服务端直连）` | `src/lib/api.ts` |
 | GET | `/public/comments` | `/api/public/comments` | `src/app/api/public/comments/route.ts` |
 | POST | `/public/comments` | `/api/public/comments` | `src/app/api/public/comments/route.ts` |
@@ -263,7 +277,6 @@
 | GET | `/public/comments/latest` | `/api/public/comments/latest` | `src/app/api/public/comments/latest/route.ts` |
 | POST | `/public/comments/upload` | `/api/public/comments/upload` | `src/app/api/public/comments/upload/route.ts` |
 | GET | `/public/doc-series/{p}/articles` | `/api/admin/doc-series/[id]/articles` | `src/app/api/admin/doc-series/[id]/articles/route.ts` |
-| * | `/public/link-categories` | `（服务端直连）` | `src/lib/api.ts` |
 | * | `/public/links` | `（服务端直连）` | `src/lib/api.ts` |
 | POST | `{p}/public/links` | `/api/public/links` | `src/app/api/public/links/route.ts` |
 | * | `/public/links/random` | `（服务端直连）` | `src/lib/api.ts` |
@@ -273,7 +286,6 @@
 | * | `/public/pages/{p}` | `（服务端直连）` | `src/lib/api.ts` |
 | * | `/public/site-config` | `（服务端直连）` | `src/lib/api.ts` |
 | GET | `/public/site-config` | `/api/public/site-config` | `src/app/api/public/site-config/route.ts` |
-| * | `/public/statistics/basic` | `（服务端直连）` | `src/lib/api.ts` |
 | * | `/public/subscribe` | `（服务端直连）` | `src/lib/api-subscribe.ts` |
 | DELETE | `/public/subscribe` | `/api/public/subscribe` | `src/app/api/public/subscribe/route.ts` |
 | POST | `/public/subscribe` | `/api/public/subscribe` | `src/app/api/public/subscribe/route.ts` |
@@ -307,6 +319,7 @@
 | POST | `/thumbnail/regenerate/directory` | `/api/admin/image-styles/regenerate-directory` | `src/app/api/admin/image-styles/regenerate-directory/route.ts` |
 | POST | `/user/avatar` | `/api/user/avatar` | `src/app/api/user/avatar/route.ts` |
 | * | `/user/info` | `（服务端直连）` | `src/lib/api.ts` |
+| GET | `/user/info` | `/api/user/profile` | `src/app/api/user/profile/route.ts` |
 | POST | `/user/info` | `/api/admin/ai/models` | `src/app/api/admin/ai/models/route.ts` |
 | GET | `/user/notification-configs` | `/api/admin/notification/configs` | `src/app/api/admin/notification/configs/route.ts` |
 | GET | `/user/notification-settings` | `/api/admin/notification/settings<br>/api/user/notification-settings` | `src/app/api/admin/notification/settings/route.ts`<br>`src/app/api/user/notification-settings/route.ts` |

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
 import { API_URL } from "@/lib/api"
+import { pickCaptchaFields } from "@/lib/captcha"
 
 interface RegisterResponse {
     code: number
@@ -11,7 +12,9 @@ interface RegisterResponse {
 
 // 注册：本应用同源路由，服务端转发到远端 /auth/register（无需鉴权）
 export async function POST(request: NextRequest) {
-    let body: { nickname?: string; email?: string; password?: string; repeat_password?: string }
+    let body:
+        | ({ nickname?: string; email?: string; password?: string; repeat_password?: string } & Record<string, unknown>)
+        | null
     try {
         body = await request.json()
     } catch {
@@ -36,7 +39,7 @@ export async function POST(request: NextRequest) {
         res = await fetch(`${API_URL}/auth/register`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ nickname, email, password, repeat_password }),
+            body: JSON.stringify({ nickname, email, password, repeat_password, ...pickCaptchaFields(body) }),
             cache: "no-store",
         })
     } catch {

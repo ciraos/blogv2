@@ -2048,9 +2048,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
         group: "高级功能",
         icon: ShieldCheck,
         keywords: ["人机验证", "验证", "turnstile", "cloudflare", "captcha"],
-        desc: "验证服务选择与图片验证码参数；Turnstile 的 site key 属敏感项，不在此维护。",
-        warning:
-            "⚠️ 前台评论表单尚未接入任何验证码（既没有 /public/captcha/image 控件，提交也不带 captcha_id）。线上当前 captcha.provider = none；一旦改成 geetest / turnstile，评论提交会被后端拒绝，且前台没有任何提示。要开请先让前端接上验证码组件（见 docs/api-known-issues.md）。",
+        desc: "验证服务选择与参数。开启后：登录、注册、找回密码、订阅的「发送验证码」、重复申请友链需要完成验证；评论接口后端不校验验证码。",
         groups: [
             {
                 id: "captcha-provider",
@@ -2062,15 +2060,44 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
                         type: "select",
                         options: [
                             { value: "none", label: "不启用" },
+                            { value: "image", label: "系统图形验证码" },
                             { value: "geetest", label: "极验 Geetest" },
                             { value: "turnstile", label: "Cloudflare Turnstile" },
                         ],
                     },
                     {
+                        key: "turnstile.site_key",
+                        label: "Turnstile Site Key",
+                        type: "text",
+                        placeholder: "从 Cloudflare 控制台获取（公开公钥）",
+                    },
+                    {
+                        key: "turnstile.secret_key",
+                        label: "Turnstile Secret Key",
+                        type: "password",
+                        sensitive: true,
+                        remoteOnly: true,
+                        placeholder: "从 Cloudflare 控制台获取（私钥）",
+                    },
+                    {
+                        key: "geetest.captcha_id",
+                        label: "极验 Captcha ID",
+                        type: "text",
+                        placeholder: "从极验后台获取（公开）",
+                    },
+                    {
+                        key: "geetest.captcha_key",
+                        label: "极验 Captcha Key",
+                        type: "password",
+                        sensitive: true,
+                        remoteOnly: true,
+                        placeholder: "从极验后台获取（私钥）",
+                    },
+                    {
                         key: "turnstile.enable",
                         label: "启用 Cloudflare Turnstile",
                         type: "boolean",
-                        hint: "后端注释：已废弃，请改用上面的「验证服务」",
+                        hint: "后端注释：已废弃，请改用上面的「验证服务」选择 turnstile",
                     },
                 ],
             },
@@ -2078,8 +2105,20 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
                 id: "image-captcha",
                 label: "图片验证码",
                 fields: [
-                    { key: "image_captcha.length", label: "验证码位数", type: "number", placeholder: "4" },
-                    { key: "image_captcha.expire", label: "有效期（秒）", type: "number", placeholder: "300" },
+                    {
+                        key: "image_captcha.length",
+                        label: "验证码位数",
+                        type: "number",
+                        placeholder: "6",
+                        hint: "后端限制 6-10 位（低于 6 按 6 处理）",
+                    },
+                    {
+                        key: "image_captcha.expire",
+                        label: "有效期（秒）",
+                        type: "number",
+                        placeholder: "300",
+                        hint: "后端限制 60-3600 秒",
+                    },
                 ],
             },
         ],
@@ -2149,12 +2188,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
                 label: "其它",
                 fields: [
                     { key: "music.player.enable", label: "启用音乐胶囊", type: "boolean" },
-                    {
-                        key: "community_qa.enable",
-                        label: "启用社区问答",
-                        type: "boolean",
-                        disabled: true,
-                    },
                 ],
             },
             {

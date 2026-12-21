@@ -7,8 +7,29 @@ import {
     Share2
 } from "lucide-react";
 
+import { RewardDialog, type RewardQrItem } from "@/components/(blog)/reward-dialog";
+import { ShareDialog } from "@/components/(blog)/share-dialog";
 import { SubscribeDialog } from "@/components/(blog)/subscribe-dialog";
 import { SafeImage } from "@/components/ui/safe-image";
+
+export interface PostRewardView {
+    /** post.reward.enable：总开关 */
+    enabled: boolean;
+    /** post.reward.button_text */
+    buttonText: string;
+    /** post.reward.title（弹窗标题） */
+    title: string;
+    wechatLabel: string;
+    alipayLabel: string;
+    wechatEnable: boolean;
+    alipayEnable: boolean;
+    /** 已解析成完整地址的收款码 */
+    wechatQr: string | null;
+    alipayQr: string | null;
+    /** post.reward.list_button_text / list_button_desc */
+    listButtonText: string;
+    listButtonDesc: string;
+}
 
 export interface PostActionsConfig {
     /** 站点名称 */
@@ -42,13 +63,21 @@ export interface PostActionsConfig {
         dialogTitle: string;
         dialogDesc: string;
     };
+    /** 打赏弹层（post.reward.*） */
+    reward?: PostRewardView | null;
 }
 
 interface PostActionsProps extends PostActionsConfig {
-    /** 文章标题（分享用，接口预留） */
+    /** 文章标题（分享用） */
     title?: string;
-    /** 当前文章链接（分享用，接口预留） */
+    /** 当前文章链接（分享用，可相对 / 绝对） */
     url?: string;
+    /** 文章摘要（分享文案 / 海报简介） */
+    description?: string;
+    /** 文章封面（分享海报用） */
+    coverImage?: string | null;
+    /** 发布时间（分享海报用，已格式化） */
+    publishDate?: string;
 }
 
 /**
@@ -58,6 +87,7 @@ interface PostActionsProps extends PostActionsConfig {
  */
 export function PostActions({
     siteName,
+    author,
     subtitle,
     siteUrl,
     userAvatar,
@@ -66,31 +96,42 @@ export function PostActions({
     showShareButton,
     copyrightHtml,
     subscribe,
+    reward,
     title,
     url,
+    description,
+    coverImage,
+    publishDate,
 }: PostActionsProps) {
     const [subscribeOpen, setSubscribeOpen] = useState(false);
+    const [rewardOpen, setRewardOpen] = useState(false);
+    const [shareOpen, setShareOpen] = useState(false);
     // 订阅开关没开时整颗按钮都不渲染（含只有 show_subscribe_button 打开的情况）
     const subscribeEnabled = showSubscribeButton && subscribe?.enabled === true;
 
-    // TODO: 打赏 —— 打开打赏弹层（post.reward 二维码等，接口预留）
-    function handleReward() {
-        // 接口预留：openRewardModal()
+    // 打赏：总开关 + 至少配置了一张可用收款码才出按钮（对齐官方前端）
+    const rewardQrs: RewardQrItem[] = [];
+    if (reward?.enabled) {
+        if (reward.wechatEnable && reward.wechatQr) {
+            rewardQrs.push({ key: "wechat", label: reward.wechatLabel?.trim() || "微信", src: reward.wechatQr });
+        }
+        if (reward.alipayEnable && reward.alipayQr) {
+            rewardQrs.push({ key: "alipay", label: reward.alipayLabel?.trim() || "支付宝", src: reward.alipayQr });
+        }
     }
+    const rewardEnabled = showRewardButton && rewardQrs.length > 0;
 
     // 订阅 —— 打开订阅弹窗（邮箱 + 验证码，接口见 lib/api-subscribe.ts）
     function handleSubscribe() {
         setSubscribeOpen(true);
     }
 
-    // TODO: 分享 —— 优先 navigator.share，降级复制链接
+    // 分享 —— 打开分享弹窗（链接复制 / 社交平台 / 分享海报）
     function handleShare() {
-        // 接口预留：sharePost(title, url)
-        void title;
-        void url;
+        setShareOpen(true);
     }
 
-    const showButtons = showRewardButton || subscribeEnabled || showShareButton;
+    const showButtons = rewardEnabled || subscribeEnabled || showShareButton;
 
     return (
         <div className="mt-16 w-full border-y border-border/60 bg-linear-to-r from-transparent via-primary/[0.04] to-transparent py-5">
@@ -113,15 +154,15 @@ export function PostActions({
 
             {showButtons && (
                 <div className="my-2.5 flex items-center justify-center gap-5">
-                    {showRewardButton && (
+                    {rewardEnabled && (
                         <button
                             type="button"
-                            onClick={handleReward}
+                            onClick={() => setRewardOpen(true)}
                             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-red-500 px-5 text-sm font-medium text-white transition-opacity hover:opacity-90"
                             aria-label="打赏作者"
                         >
                             <Coins className="size-4" />
-                            打赏作者
+                            {reward?.buttonText?.trim() || "打赏作者"}
                         </button>
                     )}
                     {subscribeEnabled && (
@@ -165,6 +206,38 @@ export function PostActions({
                 title={subscribe?.dialogTitle}
                 description={subscribe?.dialogDesc}
                 submitText={subscribe?.buttonText}
+            />
+
+            {/* 打赏弹层：展示微信 / 支付宝收款码 */}
+            <RewardDialog
+                open={rewardOpen}
+                onOpenChange={setRewardOpen}
+                title={reward?.title}
+                items={rewardQrs}
+                listLink={
+                    reward?.listButtonText?.trim()
+                        ? {
+                              href: "/about#reward",
+                              text: reward.listButtonText,
+                              desc: reward.listButtonDesc,
+                          }
+                        : null
+                }
+            />
+
+            {/* 分享弹窗：复制链接 / 社交平台 / 海报 */}
+            <ShareDialog
+                open={shareOpen}
+                onOpenChange={setShareOpen}
+                title={title?.trim() || siteName}
+                url={url || "/"}
+                description={description}
+                author={author}
+                authorAvatar={userAvatar}
+                siteName={siteName}
+                siteSubtitle={subtitle}
+                coverImage={coverImage}
+                publishDate={publishDate}
             />
         </div>
     );

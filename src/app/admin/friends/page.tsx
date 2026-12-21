@@ -6,6 +6,7 @@ import { LinkCreateButton } from "@/components/admin/link-create-button";
 import { LinkExportButton } from "@/components/admin/link-export-button";
 import { LinkHealthCheckButton } from "@/components/admin/link-health-check-button";
 import { LinkImportDialog } from "@/components/admin/link-import-dialog";
+import { LinkSortDialog } from "@/components/admin/link-sort-dialog";
 import { LinkTaxonomyDialog } from "@/components/admin/link-taxonomy-dialog";
 
 export function generateMetadata(): Promise<Metadata> {
@@ -21,6 +22,7 @@ export default function Friends() {
                     <p className="mt-1 text-xs text-muted-foreground">管理友情链接，支持分类、标签和健康检查</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                    <LinkSortDialog />
                     <LinkCreateButton />
                     {/* 分类 / 标签的新增、改名、删除（后端 /links/categories、/links/tags 的写接口） */}
                     <LinkTaxonomyDialog />

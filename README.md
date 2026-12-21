@@ -191,7 +191,7 @@ docker build \
 docker run -d -p 3126:3126 --name blog-app blog-app
 ```
 
-镜像基于 `node:20-alpine`，采用多阶段构建、以非 root 用户运行，最终产物为 `standalone` 输出。
+镜像基于 `node:22-alpine`，采用多阶段构建、以非 root 用户运行，最终产物为 `standalone` 输出。
 
 ## 📜 可用脚本
 
@@ -199,7 +199,7 @@ docker run -d -p 3126:3126 --name blog-app blog-app
 | --- | --- |
 | `pnpm dev` | 启动开发服务器（端口取 `package.json` 的 `dev` 脚本，当前 3126） |
 | `pnpm build` | 生产构建（standalone；Windows 本地需 `NEXT_SKIP_STANDALONE=1`，见 `.env.example` 说明） |
-| `pnpm start` | `next start` 起普通产物（非 standalone；Windows 用 `pnpm start:win` 指定端口） |
+| `pnpm start` | `next start -p 3126` 起普通产物（非 standalone；Windows / Linux / macOS 通用） |
 | `pnpm server:linux` | 直接跑 standalone 产物：`PORT=3126 node .next/standalone/server.js`（Linux / 容器） |
 | `pnpm lint` | ESLint 检查 |
 | `pnpm copy` | 将 `public/`、`.next/static` 并入 standalone 产物（cpy-cli 实现，Windows / Linux / macOS 通用） |

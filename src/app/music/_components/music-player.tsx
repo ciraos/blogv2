@@ -348,9 +348,24 @@ export function MusicPlayer({ songs, vinyl, musicApi }: MusicPlayerProps) {
     const onProgressPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
         if (!dragging) return;
         const pct = percentFromEvent(event.clientX);
-        const audio = audioRef.current;
-        if (audio && duration > 0) audio.currentTime = (pct / 100) * duration;
+        if (duration > 0) seekTo((pct / 100) * duration);
         setDragging(false);
+    };
+
+    /** 跳到指定秒数（点击歌词 / 拖动进度条共用）；音频未就绪时只更新 UI 状态，不让 currentTime 赋值抛错 */
+    const seekTo = (target: number) => {
+        if (!Number.isFinite(target)) return;
+        const audio = audioRef.current;
+        const max = Number.isFinite(duration) && duration > 0 ? duration : 0;
+        const clamped = Math.max(0, max > 0 ? Math.min(target, max) : target);
+        if (audio) {
+            try {
+                audio.currentTime = clamped;
+            } catch {
+                // metadata 尚未加载时浏览器可能拒绝赋值，等 timeupdate 同步即可
+            }
+        }
+        setCurrentTime(clamped);
     };
 
     const VolumeIcon = volume === 0 ? VolumeX : volume > 0.6 ? Volume2 : volume > 0.3 ? Volume1 : Volume;
@@ -465,7 +480,12 @@ export function MusicPlayer({ songs, vinyl, musicApi }: MusicPlayerProps) {
 
                     {/* 歌词 */}
                     <div className={styles.lyricsSection}>
-                        <LyricsScroll lyrics={lyrics} currentIndex={lyricIndex} dominantColor={FALLBACK_ACCENT} />
+                        <LyricsScroll
+                            lyrics={lyrics}
+                            currentIndex={lyricIndex}
+                            dominantColor={FALLBACK_ACCENT}
+                            onSeek={seekTo}
+                        />
                     </div>
                 </div>
 

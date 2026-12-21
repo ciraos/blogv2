@@ -41,6 +41,7 @@ import type { AdminDocSeriesListParams, DocSeriesListData } from "@/types/doc-se
 import type { StoragePolicyListData } from "@/types/storage-policy";
 import type { ThemeListData } from "@/types/themes";
 import { compareFriendLinks } from "@/lib/link-order";
+import type { CaptchaPayload } from "@/lib/captcha";
 
 /** 去掉结尾斜杠，避免拼出 `//public/xxx` */
 const trimSlash = (value?: string) => (value ?? "").trim().replace(/\/+$/, "");
@@ -266,10 +267,15 @@ export function unwrapList<T>(raw: unknown): { list: T[]; total: number } {
  * 登录。`remember` = 勾选「记住我」：true 时 cookie 持久化 7 天，
  * false 时写会话 cookie（关掉浏览器即失效）。
  */
-export async function loginApi(email: string, password: string, remember = true): Promise<void> {
+export async function loginApi(
+    email: string,
+    password: string,
+    remember = true,
+    captcha?: CaptchaPayload
+): Promise<void> {
     await request<unknown>("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password, remember }),
+        body: JSON.stringify({ email, password, remember, ...(captcha ?? {}) }),
     });
 }
 
@@ -287,11 +293,12 @@ export async function registerApi(
     nickname: string,
     email: string,
     password: string,
-    repeatPassword: string
+    repeatPassword: string,
+    captcha?: CaptchaPayload
 ): Promise<{ activationRequired: boolean }> {
     const data = await request<{ activation_required?: boolean } | null>("/api/auth/register", {
         method: "POST",
-        body: JSON.stringify({ nickname, email, password, repeat_password: repeatPassword }),
+        body: JSON.stringify({ nickname, email, password, repeat_password: repeatPassword, ...(captcha ?? {}) }),
     });
     // 老版本后端可能不返回这个字段（data 为 null）：按「不需要激活」处理，保持原来的跳转行为
     return { activationRequired: data?.activation_required === true };
@@ -315,10 +322,10 @@ export async function activateApi(publicUserId: string, sign: string): Promise<v
  * POST /api/auth/forgot-password 请求发送重置邮件。
  * 远端防枚举：邮箱不存在也返回成功，所以调用方不要据此判断邮箱是否存在。
  */
-export async function forgotPasswordApi(email: string): Promise<void> {
+export async function forgotPasswordApi(email: string, captcha?: CaptchaPayload): Promise<void> {
     await request<unknown>("/api/auth/forgot-password", {
         method: "POST",
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, ...(captcha ?? {}) }),
     });
 }
 
@@ -957,7 +964,7 @@ export async function createAdminUserApi(payload: AdminCreateUserRequest): Promi
 }
 
 /** 友链申请提交数据（POST /public/links） */
-export interface LinkApplyPayload {
+export interface LinkApplyPayload extends CaptchaPayload {
     /** 申请类型：NEW-新增友链，UPDATE-修改友链（后端必填，仅允许 NEW/UPDATE） */
     type: "NEW" | "UPDATE";
     name: string;
@@ -1438,17 +1445,6 @@ export function unbindOAuthProviderApi(provider: string): Promise<unknown> {
 }
 
 // ===================== 我的工单（PRO 模块） =====================
-
-/**
- * GET /api/user/support-tickets 我的工单列表。
- *
- * PRO 后端目前只提供管理端列表（/pro/admin/support/tickets）和用户侧「按 ID 查详情 / 回复」
- * （/pro/support/tickets/{id}），没有用户侧列表接口，这个请求现在会 404；
- * 弹窗把它当作「后端暂未开放」处理，等 PRO 补上同路径后前端无需改动。
- */
-export function getMySupportTicketsApi(): Promise<unknown> {
-    return request<unknown>("/api/user/support-tickets", { method: "GET" });
-}
 
 // ===================== 消息通知（/pro/notifications，需登录） =====================
 //
@@ -2130,6 +2126,24 @@ export function getAdminFolderSizeApi(id: string): Promise<AdminFolderSize> {
     return request(`/api/admin/folder/size/${encodeURIComponent(id)}`, { method: "GET" });
 }
 
+/** 目录树里的单个文件（后端 GET /folder/tree/:id 返回的签名下载地址） */
+export interface AdminFolderTreeFile {
+    url: string;
+    relative_path: string;
+    size: number;
+}
+
+/** GET /api/admin/folder/tree/:id 递归列出目录下全部文件（用于前端打包下载） */
+export interface AdminFolderTreeData {
+    folder_name: string;
+    files: AdminFolderTreeFile[];
+    expires?: string;
+}
+
+export function getAdminFolderTreeApi(id: string): Promise<AdminFolderTreeData> {
+    return request(`/api/admin/folder/tree/${encodeURIComponent(id)}`, { method: "GET" });
+}
+
 /** 下载地址（同源代理透传二进制，浏览器直接打开即下载） */
 export function adminFileDownloadUrl(id: string): string {
     return `/api/admin/file/download/${encodeURIComponent(id)}`;
@@ -2260,6 +2274,22 @@ export function deleteAdminDonationApi(id: number): Promise<unknown> {
  */
 export function getDonationTotalApi(): Promise<DonationTotalData> {
     return request<DonationTotalData>("/api/admin/donations/total", { method: "GET" });
+}
+
+/**
+ * GET /pro/donations 公开打赏名单（远端 PRO 模块，无需登录）。
+ * 实测（2026-12-21，blog.ciraos.top）：无鉴权 GET 返回 200 与 `{ list, page, page_size, total }`。
+ * 只在服务端组件（关于页）调用，直连远端；浏览器端不直连后端（无 CORS）。
+ */
+export function getPublicDonationsApi(
+    params: { page?: number; page_size?: number } = {}
+): Promise<DonationListData> {
+    const qs = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null) qs.set(key, String(value));
+    }
+    const query = qs.toString();
+    return request<DonationListData>(`/pro/donations${query ? `?${query}` : ""}`, { method: "GET" });
 }
 
 // ===================== 订单（PRO） =====================

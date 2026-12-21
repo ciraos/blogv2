@@ -18,6 +18,8 @@ export type ProductStatusValue = (typeof ProductStatus)[keyof typeof ProductStat
 export interface ProductListItem {
     id: number;
     title: string;
+    /** 列表接口也会带上的简介（官方前台商品卡片会展示） */
+    description?: string;
     cover_url: string;
     status: number; // ProductStatus
     min_price: number;

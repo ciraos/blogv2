@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -7,6 +7,7 @@ import { MailCheck } from "lucide-react";
 import { Field, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useCaptcha } from "@/components/ui/captcha-field";
 
 import { ApiError, forgotPasswordApi } from "@/lib/api";
 
@@ -24,6 +25,7 @@ export function ForgotPasswordPage() {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [sent, setSent] = useState(false);
+    const captcha = useCaptcha();
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -34,13 +36,19 @@ export function ForgotPasswordPage() {
             setError("请输入邮箱");
             return;
         }
+        const captchaError = captcha.validate();
+        if (captchaError) {
+            setError(captchaError);
+            return;
+        }
 
         setLoading(true);
         try {
-            await forgotPasswordApi(value);
+            await forgotPasswordApi(value, captcha.payload);
             setSent(true);
         } catch (err) {
             setError(err instanceof ApiError ? err.message : "发送失败，请稍后重试");
+            captcha.reset();
         } finally {
             setLoading(false);
         }
@@ -96,6 +104,7 @@ export function ForgotPasswordPage() {
                             onChange={(event) => setEmail(event.target.value)}
                         />
                     </Field>
+                    {captcha.element}
                 </FieldGroup>
 
                 {error && <p className="text-sm text-destructive">{error}</p>}

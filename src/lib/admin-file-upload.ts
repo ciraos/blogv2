@@ -16,6 +16,7 @@ import {
     uploadAdminFileChunkApi,
     type AdminFileItem,
 } from "@/lib/api";
+import { finalizeClientUploadApi, uploadClientDirectFile } from "@/lib/api-file-upload";
 
 /** 生成不与现有文件冲突的文件名（沿用后端「时间戳 + 扩展名」的习惯） */
 function buildUniqueName(file: File): string {
@@ -66,17 +67,19 @@ export async function uploadFileToFileManager(file: File, uri: string = FILE_ROO
     const policyId = await getFolderPolicyId(uri);
     const session = await createAdminUploadSessionApi({ uri: targetUri, size: file.size, policy_id: policyId });
 
-    if (session.upload_method !== "server") {
-        throw new Error("该目录使用的是浏览器直传的存储策略，暂不支持从这里上传图片");
-    }
-    if (!session.session_id) throw new Error("创建上传会话失败：后端未返回会话 ID");
-
-    // 3. 逐块上传（一般一张图就是一块）
-    const chunkSize = session.chunk_size && session.chunk_size > 0 ? session.chunk_size : file.size;
-    const totalChunks = Math.ceil(file.size / chunkSize);
-    for (let index = 0; index < totalChunks; index += 1) {
-        const chunk = file.slice(index * chunkSize, Math.min((index + 1) * chunkSize, file.size));
-        await uploadAdminFileChunkApi(session.session_id, index, chunk);
+    if (session.upload_method === "client") {
+        // 浏览器直传云存储后通知后端建文件记录
+        await uploadClientDirectFile(file, session);
+        await finalizeClientUploadApi(targetUri, policyId, file.size);
+    } else {
+        if (!session.session_id) throw new Error("创建上传会话失败：后端未返回会话 ID");
+        // 3. 逐块上传（一般一张图就是一块）
+        const chunkSize = session.chunk_size && session.chunk_size > 0 ? session.chunk_size : file.size;
+        const totalChunks = Math.ceil(file.size / chunkSize);
+        for (let index = 0; index < totalChunks; index += 1) {
+            const chunk = file.slice(index * chunkSize, Math.min((index + 1) * chunkSize, file.size));
+            await uploadAdminFileChunkApi(session.session_id, index, chunk);
+        }
     }
 
     // 4 + 5. 找回文件 → 建直链

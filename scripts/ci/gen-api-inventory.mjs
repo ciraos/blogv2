@@ -3,7 +3,7 @@
  * 生成 docs/api-inventory.md —— 本站「真正调用过」的远端接口清单。
  *
  * 为什么需要它：scripts/swagger.yaml 是社区版的部分导出且已过时（见文件顶部声明），
- * Apifox 分享文档也缺模块（插件 / 缓存 / 社区问答 / 知识库…）。真正跑通过的是
+ * Apifox 分享文档也缺模块（插件 / 缓存 / 知识库…）。真正跑通过的是
  * src/app/api/**\/route.ts 这批同源代理，它们才是「接口事实源」。
  *
  * 用法：
@@ -239,7 +239,7 @@ lines.push("# 本站远端接口清单（自动生成）");
 lines.push("");
 lines.push("> 由 `pnpm api:inventory` 从 `src/app/api/**/route.ts` + `src/lib/api*.ts` 扫描生成，**不要手改**。");
 lines.push("> 这是本站「真正调用过」的接口 = 唯一可信的接口事实源；");
-lines.push("> `scripts/swagger.yaml`（社区版部分导出、含过时路径）与 Apifox 分享文档（缺 PRO/插件/缓存/社区问答模块）都不能当此用，见 [api-known-issues.md](./api-known-issues.md)。");
+lines.push("> `scripts/swagger.yaml`（社区版部分导出、含过时路径）与 Apifox 分享文档（缺 PRO/插件/缓存等模块）都不能当此用，见 [api-known-issues.md](./api-known-issues.md)。");
 lines.push("");
 lines.push(`- 接口数（方法+路径去重）：**${total}**`);
 lines.push(`- 采集自：${routeFiles.length} 个同源代理路由 + \`src/lib/api*.ts\` 的服务端直连`);

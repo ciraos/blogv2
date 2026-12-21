@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 
+import { AboutRewardCard } from "@/components/(blog)/about-reward-card";
 import { AboutEquipmentMini, AboutSiteMap, AboutStatsGrid, AboutTimeline, type TimelineItem } from "@/components/(blog)/about-sections";
 import { AboutNowBar } from "@/components/(blog)/about-now-bar";
 import { SafeImage } from "@/components/ui/safe-image";
 
-import { getLatestCommentsApi, getPublicArticlesApi, getPublicEssaysApi } from "@/lib/api";
+import { getLatestCommentsApi, getPublicArticlesApi, getPublicDonationsApi, getPublicEssaysApi } from "@/lib/api";
 import { getMusicPlaylist } from "@/lib/music";
 import { getSiteConfigs, requireSiteConfigs } from "@/lib/site-config";
 import { generateBlogMetadata } from "@/lib/seo";
 import { resolveAssetUrl } from "@/lib/utils";
 import type { PostListData } from "@/types/articles";
 import type { CommentListData } from "@/lib/api";
+import type { DonationListData } from "@/types/donations";
 import type { EssayListData } from "@/types/essays";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,7 @@ export const dynamic = "force-dynamic";
 const EMPTY_POSTS: PostListData = { list: [], total: 0, page: 1, pageSize: 1 };
 const EMPTY_ESSAYS: EssayListData = { list: [], total: 0, page: 1, page_size: 1 };
 const EMPTY_COMMENTS: CommentListData = { list: [], total: 0, page: 1, pageSize: 1, total_with_children: 0 };
+const EMPTY_DONATIONS: DonationListData = { list: [], page: 1, page_size: 100, total: 0 };
 
 export async function generateMetadata(): Promise<Metadata> {
     const config = await getSiteConfigs();
@@ -93,11 +96,13 @@ export default async function About() {
     const days = since ? daysSince(since) : null;
 
     // 数据全部并行取；任何一块失败只影响自己（兜底值必须是完整的列表结构，见 types 里的 PostListData / EssayListData）
-    const [articles, essays, comments, songs] = await Promise.all([
+    const [articles, essays, comments, songs, donations] = await Promise.all([
         safe(getPublicArticlesApi({ page: 1, pageSize: 1 }), EMPTY_POSTS),
         safe(getPublicEssaysApi({ page: 1, page_size: 1 }), EMPTY_ESSAYS),
         safe(getLatestCommentsApi({ page: 1, pageSize: 1 }), EMPTY_COMMENTS),
         safe(getMusicPlaylist(config?.music?.player?.custom_playlist), []),
+        // 关于页赞赏名单（远端公开接口 /pro/donations；失败时按空列表处理，不影响其它块）
+        safe(getPublicDonationsApi({ page: 1, page_size: 100 }), EMPTY_DONATIONS),
     ]);
 
     // 最近动态：最近 3 篇文章 + 3 条说说，按时间混排
@@ -149,6 +154,21 @@ export default async function About() {
         { label: "歌曲", value: songs.length, unit: "首", note: "够听一整天" },
     ];
 
+    // 打赏配置（post.reward.*）：收款码按站点资源地址解析
+    const rewardCfg = config.post?.reward;
+    const aboutReward = rewardCfg
+        ? {
+              enabled: rewardCfg.enable === true,
+              title: rewardCfg.title ?? "感谢你赐予我前进的力量",
+              wechatLabel: rewardCfg.wechat_label ?? "微信",
+              alipayLabel: rewardCfg.alipay_label ?? "支付宝",
+              wechatEnable: rewardCfg.wechat_enable !== false,
+              alipayEnable: rewardCfg.alipay_enable !== false,
+              wechatQr: resolveAssetUrl(rewardCfg.wechat_qr),
+              alipayQr: resolveAssetUrl(rewardCfg.alipay_qr),
+          }
+        : null;
+
     return (
         <div className="mx-auto w-full space-y-8">
             {/* ===== 作者头像框（头像 + 两侧技能标签） ===== */}
@@ -192,6 +212,13 @@ export default async function About() {
 
             {/* ===== 此刻：正在听 + 站点小计 ===== */}
             <AboutNowBar songs={songs.length} articles={articles.total ?? 0} essays={essays.total ?? 0} days={days} />
+
+            {/* ===== 赞赏名单（打赏记录 + 打赏入口） ===== */}
+            <AboutRewardCard
+                donations={donations.list ?? []}
+                total={donations.total ?? 0}
+                reward={aboutReward}
+            />
 
             {/* ===== 数据一览 ===== */}
             <section className="space-y-3">

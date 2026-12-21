@@ -6,6 +6,7 @@ import { CheckCircle2, Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useCaptcha } from "@/components/ui/captcha-field";
 import { sendSubscribeCodeApi, subscribeApi } from "@/lib/api-subscribe";
 
 export interface SubscribeDialogProps {
@@ -28,8 +29,9 @@ const COOLDOWN = 60;
  * 两步式：邮箱 → 发验证码 → 填 6 位验证码 → 订阅成功。
  * 后端两个接口（见 lib/api-subscribe.ts）都是真接口，订阅成功会由后端发确认邮件。
  *
- * 为什么暂不做图形验证码：现在站上没开，先把链路跑通；将来后端要求 captcha 参数时，
- * 在 SendVerificationCode 的 body 里补字段即可（lib/api-subscribe.ts 里留了位置）。
+ * 人机验证：后端只在「发送邮箱验证码」（POST /public/subscribe/code）时校验 captcha，
+ * 最终的订阅提交（POST /public/subscribe）不校验；后台开启 captcha.provider 后由
+ * useCaptcha 按当前方式渲染控件并把字段随发码请求一起提交。
  */
 export function SubscribeDialog({ open, onOpenChange, title, description, submitText }: SubscribeDialogProps) {
     const [email, setEmail] = useState("");
@@ -40,6 +42,13 @@ export function SubscribeDialog({ open, onOpenChange, title, description, submit
     const [done, setDone] = useState(false);
     const [cooldown, setCooldown] = useState(0);
     const timer = useRef<number | null>(null);
+    const captcha = useCaptcha(open);
+    const {
+        validate: validateCaptcha,
+        payload: captchaPayload,
+        reset: resetCaptcha,
+        element: captchaElement,
+    } = captcha;
 
     /** 打开时清空表单（放在事件里而不是 effect 里：effect 内同步 setState 会被 lint 拦，
      *  而且关闭动画期间保留旧内容更自然） */
@@ -53,10 +62,13 @@ export function SubscribeDialog({ open, onOpenChange, title, description, submit
 
     const handleOpenChange = useCallback(
         (next: boolean) => {
-            if (next) resetForm();
+            if (!next) {
+                resetForm();
+                resetCaptcha();
+            }
             onOpenChange(next);
         },
-        [onOpenChange, resetForm]
+        [onOpenChange, resetForm, resetCaptcha]
     );
 
     // 重发倒计时
@@ -74,9 +86,14 @@ export function SubscribeDialog({ open, onOpenChange, title, description, submit
             toast.error("请先填写正确的邮箱地址");
             return;
         }
+        const captchaError = validateCaptcha();
+        if (captchaError) {
+            toast.error(captchaError);
+            return;
+        }
         setSending(true);
         try {
-            await sendSubscribeCodeApi(target);
+            await sendSubscribeCodeApi(target, captchaPayload);
             setCodeSent(true);
             setCooldown(COOLDOWN);
             toast.success("验证码已发送，请查收邮件（含垃圾箱）");
@@ -84,8 +101,10 @@ export function SubscribeDialog({ open, onOpenChange, title, description, submit
             toast.error(error instanceof Error ? error.message : "验证码发送失败");
         } finally {
             setSending(false);
+            // 图形验证码一次提交即消费，发完（无论对错）换一张
+            resetCaptcha();
         }
-    }, [email]);
+    }, [email, validateCaptcha, captchaPayload, resetCaptcha]);
 
     const submit = useCallback(async () => {
         const target = email.trim();
@@ -136,7 +155,7 @@ export function SubscribeDialog({ open, onOpenChange, title, description, submit
                                 variant="outline"
                                 size="sm"
                                 className="mt-2"
-                                onClick={() => onOpenChange(false)}
+                                onClick={() => handleOpenChange(false)}
                             >
                                 完成
                             </Button>
@@ -175,6 +194,8 @@ export function SubscribeDialog({ open, onOpenChange, title, description, submit
                                 </div>
                             </label>
 
+                            {captchaElement}
+
                             <label className="block">
                                 <span className="mb-1 block text-xs text-muted-foreground">
                                     验证码
@@ -195,7 +216,7 @@ export function SubscribeDialog({ open, onOpenChange, title, description, submit
                             </label>
 
                             <div className="flex justify-end gap-2 pt-1">
-                                <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+                                <Button type="button" variant="outline" size="sm" onClick={() => handleOpenChange(false)}>
                                     取消
                                 </Button>
                                 <Button type="button" size="sm" disabled={submitting} onClick={submit}>

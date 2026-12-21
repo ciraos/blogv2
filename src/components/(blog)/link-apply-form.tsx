@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Loader2, PencilLine, Plus, Send } from "lucide-react";
 
 import { RequiredMark } from "@/components/ui/required-mark";
+import { useCaptcha } from "@/components/ui/captcha-field";
 import { toast } from "sonner";
 import { ApiError, LinkApplyPayload, submitLinkApplyApi } from "@/lib/api";
 
@@ -136,6 +137,7 @@ export function LinkApplyForm({ onSubmitted, placeholders }: LinkApplyFormProps)
     const [originalUrl, setOriginalUrl] = useState("");
     const [reason, setReason] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const captcha = useCaptcha();
 
     /** 配置项逐个兜底：后台把某一项清空时，该字段仍显示默认文案 */
     const resolvedPlaceholders: Required<ApplyPlaceholders> = {
@@ -169,6 +171,11 @@ export function LinkApplyForm({ onSubmitted, placeholders }: LinkApplyFormProps)
             toast.error("请填写修改原因");
             return false;
         }
+        const captchaError = captcha.validate();
+        if (captchaError) {
+            toast.error(captchaError);
+            return false;
+        }
         return true;
     }
 
@@ -192,6 +199,7 @@ export function LinkApplyForm({ onSubmitted, placeholders }: LinkApplyFormProps)
                           update_reason: reason.trim(),
                       }
                     : {}),
+                ...captcha.payload,
             };
             await submitLinkApplyApi(payload);
             toast.success(mode === "create" ? "友链申请已提交，等待管理员审核" : "修改申请已提交，等待管理员审核");
@@ -200,6 +208,7 @@ export function LinkApplyForm({ onSubmitted, placeholders }: LinkApplyFormProps)
             toast.error(err instanceof ApiError ? err.message : "提交失败，请稍后重试");
         } finally {
             setSubmitting(false);
+            captcha.reset();
         }
     }
 
@@ -252,6 +261,8 @@ export function LinkApplyForm({ onSubmitted, placeholders }: LinkApplyFormProps)
                     />
                 </div>
             )}
+
+            {captcha.element && <div className="mt-4">{captcha.element}</div>}
 
             {/* 底部提交（两种模式都有） */}
             <button

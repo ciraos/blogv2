@@ -63,12 +63,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
                         // 双列：头条仍是单栏封面故事，下面这一批用卡片网格（后台 post.default.double_column）
                         <div className="mt-10">
                             <ArticleGrid>
-                                {rest.map((article) => (
+                                {rest.map((article, index) => (
                                     <ArticleCardGrid
                                         key={article.id}
                                         article={article}
                                         defaultCover={defaultCover}
                                         enablePrimaryColorTag={enablePrimaryColorTag}
+                                        priority={index === 0}
                                     />
                                 ))}
                             </ArticleGrid>

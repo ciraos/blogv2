@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { publicProxy } from "@/lib/public-proxy";
+import { pickCaptchaFields } from "@/lib/captcha";
 
 /**
  * POST /api/auth/forgot-password → 远端 POST /auth/forgot-password
@@ -15,9 +16,9 @@ import { publicProxy } from "@/lib/public-proxy";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
-    let body: { email?: unknown };
+    let body: { email?: unknown } & Record<string, unknown>;
     try {
-        body = (await request.json()) as { email?: unknown };
+        body = (await request.json()) as { email?: unknown } & Record<string, unknown>;
     } catch {
         return NextResponse.json({ code: 400, message: "请求体格式错误", data: null }, { status: 400 });
     }
@@ -30,5 +31,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ code: 400, message: "邮箱格式不正确", data: null }, { status: 400 });
     }
 
-    return publicProxy("/auth/forgot-password", { method: "POST", body: { email } });
+    return publicProxy("/auth/forgot-password", {
+        method: "POST",
+        body: { email, ...pickCaptchaFields(body) },
+    });
 }

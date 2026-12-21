@@ -110,10 +110,18 @@ async function resolvePolicyId(uri: string): Promise<string> {
 }
 
 /** 服务端建会话时返回的数据（对应 model.UploadSessionData） */
-interface ServerUploadSession {
+interface UploadSessionData {
     upload_method: string;
     session_id?: string;
     chunk_size?: number;
+    upload_url?: string;
+    content_type?: string;
+    storage_policy?: {
+        id?: string;
+        name?: string;
+        type?: string;
+        max_size?: number;
+    };
 }
 
 /** 后端未指定 chunk_size 时的兜底值，与 pkg/service/file/upload.go:35 的 defaultUploadChunkSize 一致 */
@@ -146,7 +154,7 @@ async function createSession(
     size: number,
     policyId: string,
     signal?: AbortSignal
-): Promise<ServerUploadSession> {
+): Promise<UploadSessionData> {
     const res = await fetch("/api/admin/file/upload", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -154,13 +162,142 @@ async function createSession(
         signal,
         cache: "no-store",
     });
-    const session = await readEnvelope<ServerUploadSession>(res, "创建上传会话失败");
-    if (session.upload_method !== "server") {
-        // client 方式要浏览器直传对象存储（OSS/COS/S3/七牛/OneDrive），本项目未接这条链路
-        throw new Error("该目录使用浏览器直传的存储策略，暂不支持在文件管理里上传");
+    const session = await readEnvelope<UploadSessionData>(res, "创建上传会话失败");
+    if (session.upload_method !== "server" && session.upload_method !== "client") {
+        throw new Error(`不支持的上传方式：${session.upload_method || "未知"}`);
     }
-    if (!session.session_id) throw new Error("创建上传会话失败：后端未返回会话 ID");
     return session;
+}
+
+/**
+ * XHR 版上传请求：fetch 拿不到上传进度，取消（AbortSignal）也需要立刻中断在途请求。
+ * 仅用于浏览器直传云存储（对象存储桶需允许 CORS；OneDrive 走 Graph 上传会话）。
+ */
+function xhrUpload(
+    url: string,
+    method: "PUT" | "POST",
+    body: XMLHttpRequestBodyInit,
+    headers: Record<string, string>,
+    signal: AbortSignal | undefined,
+    onProgress?: (loadedBytes: number) => void
+): Promise<string> {
+    return new Promise((resolve, reject) => {
+        if (signal?.aborted) {
+            reject(new DOMException("上传已取消", "AbortError"));
+            return;
+        }
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, url, true);
+        for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
+        if (onProgress) {
+            xhr.upload.onprogress = (event) => {
+                if (event.lengthComputable) onProgress(event.loaded);
+            };
+        }
+        const onAbort = () => xhr.abort();
+        const cleanup = () => signal?.removeEventListener("abort", onAbort);
+        xhr.onload = () => {
+            cleanup();
+            if (xhr.status >= 200 && xhr.status < 300) {
+                resolve(xhr.responseText || "");
+            } else {
+                const detail = (xhr.responseText || "").replace(/\s+/g, " ").slice(0, 200);
+                reject(new Error(`直传失败（HTTP ${xhr.status}${detail ? `：${detail}` : ""}）`));
+            }
+        };
+        xhr.onerror = () => {
+            cleanup();
+            reject(new Error("直传网络错误（请检查对象存储 CORS 配置）"));
+        };
+        xhr.onabort = () => {
+            cleanup();
+            reject(new DOMException("上传已取消", "AbortError"));
+        };
+        signal?.addEventListener("abort", onAbort, { once: true });
+        xhr.send(body);
+    });
+}
+
+/** 浏览器直传上传会话中需要的字段（与 UploadSessionData 兼容） */
+export interface ClientUploadSessionInfo {
+    upload_url?: string;
+    content_type?: string;
+    storage_policy?: { id?: string; name?: string; type?: string; max_size?: number };
+}
+
+/**
+ * 按存储策略类型把文件直传到对象存储：
+ *  - tencent_cos / aliyun_oss / aws_s3：单个预签名 PUT；
+ *  - onedrive：Graph 上传会话分块 PUT（Content-Range）；
+ *  - qiniu：表单上传（token / key / file）。
+ */
+export async function uploadClientDirectFile(
+    file: File,
+    session: ClientUploadSessionInfo,
+    signal?: AbortSignal,
+    onProgress?: (loadedBytes: number) => void
+): Promise<void> {
+    const uploadUrl = session.upload_url;
+    if (!uploadUrl) throw new Error("浏览器直传缺少 upload_url");
+    const storageType = session.storage_policy?.type ?? "";
+
+    if (storageType === "onedrive") {
+        const chunkSize = 10 * 1024 * 1024; // Graph 分块要求 320KiB 的整数倍且 ≤ 60MiB
+        for (let start = 0; start < file.size; start += chunkSize) {
+            if (signal?.aborted) throw new DOMException("上传已取消", "AbortError");
+            const end = Math.min(start + chunkSize, file.size);
+            const chunk = file.slice(start, end);
+            await xhrUpload(
+                uploadUrl,
+                "PUT",
+                chunk,
+                { "Content-Range": `bytes ${start}-${end - 1}/${file.size}` },
+                signal,
+                (loaded) => onProgress?.(Math.min(file.size, start + loaded))
+            );
+        }
+        onProgress?.(file.size);
+        return;
+    }
+
+    if (storageType === "tencent_cos" || storageType === "aliyun_oss" || storageType === "aws_s3") {
+        const contentType = session.content_type || file.type || "application/octet-stream";
+        await xhrUpload(uploadUrl, "PUT", file, { "Content-Type": contentType }, signal, onProgress);
+        return;
+    }
+
+    if (storageType === "qiniu_kodo") {
+        let formUrl = uploadUrl;
+        let token = "";
+        let key = "";
+        try {
+            const parsed = new URL(uploadUrl);
+            formUrl = `${parsed.origin}${parsed.pathname}`;
+            token = parsed.searchParams.get("token") ?? "";
+            key = parsed.searchParams.get("key") ?? "";
+        } catch {
+            // URL 解析失败时直接按原地址尝试表单上传
+        }
+        const form = new FormData();
+        if (token) form.append("token", token);
+        if (key) form.append("key", key);
+        form.append("file", file, file.name);
+        await xhrUpload(formUrl, "POST", form, {}, signal, onProgress);
+        return;
+    }
+
+    throw new Error(`暂不支持浏览器直传 ${storageType || "未知"} 存储策略，请改用服务端上传`);
+}
+
+/** 直传收尾：通知后端校验云端对象并创建文件记录（POST /file/upload/finalize） */
+export async function finalizeClientUploadApi(uri: string, policyId: string, size: number): Promise<void> {
+    const res = await fetch("/api/admin/file/upload/finalize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uri, policy_id: policyId, size }),
+        cache: "no-store",
+    });
+    await readEnvelope<unknown>(res, "直传收尾失败");
 }
 
 /** 上传一个分片（原始二进制）。signal 让「取消」能立刻中断在途请求 */
@@ -221,7 +358,27 @@ async function uploadOneFileAttempt(
     onProgress?: (progress: FileUploadProgress) => void
 ): Promise<void> {
     const session = await createSession(targetUri, file.size, policyId, signal);
+
+    // 浏览器直传云存储：直传完成后调 finalize 让后端建文件记录
+    if (session.upload_method === "client") {
+        const reportClient = (loadedBytes: number) => {
+            onProgress?.({
+                uploadedChunks: loadedBytes >= file.size ? 1 : 0,
+                totalChunks: 1,
+                size: file.size,
+                loadedBytes,
+            });
+        };
+        reportClient(0);
+        await uploadClientDirectFile(file, session, signal, reportClient);
+        if (signal?.aborted) throw new DOMException("上传已取消", "AbortError");
+        await finalizeClientUploadApi(targetUri, policyId, file.size);
+        reportClient(file.size);
+        return;
+    }
+
     const sessionId = session.session_id as string;
+    if (!sessionId) throw new Error("创建上传会话失败：后端未返回会话 ID");
 
     // 同一个会话只能放弃一次：分片失败与下面的 catch 都会走到清理，
     // 去重后每会话最多一条 DELETE（后端 DeleteUploadSession 幂等，但没必要白发请求）。

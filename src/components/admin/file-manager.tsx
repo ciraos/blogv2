@@ -64,6 +64,7 @@ import {
     getAdminFileInfoApi,
     getAdminFilesApi,
     getAdminFolderSizeApi,
+    getAdminFolderTreeApi,
     getCachedThumbnailSignApi,
     moveAdminFilesApi,
     renameAdminFileApi,
@@ -220,9 +221,24 @@ function joinUri(dirUri: string, name: string): string {
     return `${dirUri.replace(/\/+$/, "")}/${name}`;
 }
 
-/** 是否图片（可大图预览 / 有缩略图） */
-function isImage(item: AdminFileItem): boolean {
-    return fileCategory(item) === "image";
+type PreviewKind = "image" | "video" | "audio" | "pdf" | "text";
+
+/** 能预览的类型：图片 / 视频 / 音频 / PDF / 纯文本类（代码、Markdown、日志等） */
+function previewKind(item: AdminFileItem): PreviewKind | null {
+    if (isFolder(item)) return null;
+    const category = fileCategory(item);
+    if (category === "image") return "image";
+    if (category === "video") return "video";
+    if (category === "audio") return "audio";
+    const ext = item.name.split(".").pop()?.toLowerCase() ?? "";
+    if (ext === "pdf") return "pdf";
+    if (category === "code") return "text";
+    if (["md", "txt", "log", "csv"].includes(ext)) return "text";
+    const meta = item.metadata ?? {};
+    const mime = (meta.mime || meta.mimetype || meta.content_type || meta["content-type"] || "").toLowerCase();
+    if (mime === "application/pdf") return "pdf";
+    if (mime.startsWith("text/") && !mime.startsWith("text/html")) return "text";
+    return null;
 }
 
 /** 写剪贴板（失败不抛，交给调用方决定提示）；http://localhost 属安全上下文，clipboard 可用 */
@@ -314,11 +330,11 @@ function FileThumb({ item, iconClassName }: { item: AdminFileItem; iconClassName
 }
 
 /**
- * 图片预览弹窗（点图片文件名/缩略图打开）：大图居中 + 文件名/大小 + 详情/下载/关闭。
- * 与 PromptDialog / FolderPickerDialog 同一套弹窗写法（本项目没有 Dialog 组件）：
- * 点击遮罩关闭、Esc 关闭、关闭按钮带 aria-label。加载失败给明确提示，不留白屏。
+ * 文件预览弹窗（图片 / 视频 / 音频 / PDF / 文本）：居中展示 + 文件名/大小 + 详情/下载/关闭。
+ * 图片/视频/音频/PDF 直接走同源下载代理（自动带 cookie，不需要额外签名）；
+ * 文本类用 fetch 读取前 1MB 纯文本预览（只读）。
  */
-function ImagePreviewDialog({
+function FilePreviewDialog({
     item,
     onClose,
     onOpenDetail,
@@ -329,7 +345,10 @@ function ImagePreviewDialog({
 }) {
     const [loaded, setLoaded] = useState(false);
     const [failed, setFailed] = useState(false);
+    const [textContent, setTextContent] = useState<string | null>(null);
+    const [textFailed, setTextFailed] = useState(false);
     const src = adminFilePreviewUrl(item.id);
+    const kind = previewKind(item);
 
     // Esc 关闭
     useEffect(() => {
@@ -339,6 +358,26 @@ function ImagePreviewDialog({
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     }, [onClose]);
+
+    // 文本类预览：同源下载代理读文本（截断 1MB，避免超大日志把页面拖死）
+    useEffect(() => {
+        if (kind !== "text") return;
+        let cancelled = false;
+        const controller = new AbortController();
+        fetch(src, { signal: controller.signal, cache: "no-store" })
+            .then(async (res) => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const text = await res.text();
+                if (!cancelled) setTextContent(text.slice(0, 1024 * 1024));
+            })
+            .catch(() => {
+                if (!cancelled && !controller.signal.aborted) setTextFailed(true);
+            });
+        return () => {
+            cancelled = true;
+            controller.abort();
+        };
+    }, [kind, src]);
 
     return (
         <div
@@ -352,7 +391,50 @@ function ImagePreviewDialog({
                 className="relative flex max-h-full w-full max-w-full items-center justify-center"
                 onMouseDown={(e) => e.stopPropagation()}
             >
-                {failed ? (
+                {kind === "text" ? (
+                    textFailed ? (
+                        <div className="flex max-w-sm flex-col items-center gap-2 soft-surface px-6 py-5 text-center">
+                            <FileText className="size-6 text-destructive" />
+                            <p className="text-sm font-medium">文本预览失败</p>
+                            <a href={src} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline underline-offset-2">
+                                下载文件
+                            </a>
+                        </div>
+                    ) : textContent === null ? (
+                        <Loader2 className="size-6 animate-spin text-white/70" />
+                    ) : (
+                        <pre className="max-h-[78vh] w-[min(92vw,920px)] overflow-auto rounded-lg bg-card p-4 text-left font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-foreground shadow-2xl">
+                            {textContent || "（空文件）"}
+                        </pre>
+                    )
+                ) : kind === "pdf" ? (
+                    <iframe
+                        src={src}
+                        title={item.name}
+                        className="h-[78vh] w-[min(92vw,920px)] rounded-lg border-0 bg-white shadow-2xl"
+                    />
+                ) : kind === "video" ? (
+                    failed ? (
+                        <FallbackPreviewError src={src} label="视频加载失败" />
+                    ) : (
+                        <video
+                            src={src}
+                            controls
+                            autoPlay
+                            onError={() => setFailed(true)}
+                            className="max-h-[78vh] max-w-full rounded-lg bg-black shadow-2xl"
+                        />
+                    )
+                ) : kind === "audio" ? (
+                    failed ? (
+                        <FallbackPreviewError src={src} label="音频加载失败" />
+                    ) : (
+                        <div className="flex w-[min(92vw,460px)] flex-col items-center gap-4 soft-surface p-6">
+                            <FileAudio className="size-12 text-pink-500" />
+                            <audio src={src} controls autoPlay onError={() => setFailed(true)} className="w-full" />
+                        </div>
+                    )
+                ) : failed ? (
                     <div className="flex max-w-sm flex-col items-center gap-2 soft-surface px-6 py-5 text-center">
                         <ImageOff className="size-6 text-destructive" />
                         <p className="text-sm font-medium">图片加载失败</p>
@@ -368,7 +450,7 @@ function ImagePreviewDialog({
                             下载原图
                         </a>
                     </div>
-                ) : (
+                ) : kind === "image" ? (
                     <>
                         {!loaded && <Loader2 className="absolute size-6 animate-spin text-white/70" />}
                         {/* 原图走同源下载代理（自动带 cookie），不需要额外签名 */}
@@ -384,7 +466,7 @@ function ImagePreviewDialog({
                             )}
                         />
                     </>
-                )}
+                ) : null}
             </div>
             <div
                 className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-white/90"
@@ -407,7 +489,7 @@ function ImagePreviewDialog({
                     rel="noopener noreferrer"
                     className="underline underline-offset-2 hover:text-white"
                 >
-                    下载原图
+                    下载文件
                 </a>
                 <button
                     type="button"
@@ -419,6 +501,20 @@ function ImagePreviewDialog({
                     关闭（Esc）
                 </button>
             </div>
+        </div>
+    );
+}
+
+/** 媒体预览加载失败时的兜底卡片 */
+function FallbackPreviewError({ src, label }: { src: string; label: string }) {
+    return (
+        <div className="flex max-w-sm flex-col items-center gap-2 soft-surface px-6 py-5 text-center">
+            <ImageOff className="size-6 text-destructive" />
+            <p className="text-sm font-medium">{label}</p>
+            <p className="text-xs text-muted-foreground">可能是格式不受支持、文件已损坏或没有读取权限。</p>
+            <a href={src} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline underline-offset-2">
+                下载文件
+            </a>
         </div>
     );
 }
@@ -447,8 +543,7 @@ interface ItemMenuActions {
  *  - 触摸屏没有右键：radix 内置「长按 700ms」打开菜单（pointerdown 起计时，移动/抬起取消）。
  *
  * 菜单项对齐官方截图：重命名 / 移动到 / 下载 / 分享 / 获取直链 / 复制 / 详细信息 / ─── / 删除。
- * 文件夹没有「下载」「获取直链」的后端能力（后端直链只针对单个文件，也没有目录打包下载），
- * 这两项对文件夹置灰并标注「仅文件」，避免点了完全没反应。
+ * 文件夹下载由前端递归拉取目录树后打包成 zip；「获取直链」仍只针对单个文件。
  */
 function ItemContextMenu({
     item,
@@ -480,12 +575,10 @@ function ItemContextMenu({
                     </ContextMenuPrimitive.Item>
                     <ContextMenuPrimitive.Item
                         className={MENU_ITEM_CLASS}
-                        disabled={folder}
                         onSelect={actions.download}
                     >
                         <Download />
                         下载
-                        {folder && <span className="ml-auto text-[10px] text-muted-foreground">仅文件</span>}
                     </ContextMenuPrimitive.Item>
                     <ContextMenuPrimitive.Item className={MENU_ITEM_CLASS} onSelect={actions.share}>
                         <Share2 />
@@ -732,9 +825,56 @@ export function FileManager({ initialUri = FILE_ROOT_URI }: { initialUri?: strin
 
     const submitDelete = (ids: string[]) => run(() => deleteAdminFilesApi(ids), `已删除 ${ids.length} 项`);
 
+    /** 文件夹打包下载：取目录树（含签名下载地址）→ 逐个抓取 → JSZip 打包 → 浏览器下载 */
+    const downloadFolderAsZip = async (folder: AdminFileItem) => {
+        const toastId = toast.loading(`正在打包「${folder.name}」…`);
+        try {
+            const tree = await getAdminFolderTreeApi(folder.id);
+            const entries = tree.files ?? [];
+            if (entries.length === 0) {
+                toast.info("文件夹为空，没有可下载的文件", { id: toastId });
+                return;
+            }
+            const { default: JSZip } = await import("jszip");
+            const zip = new JSZip();
+            let done = 0;
+            for (const entry of entries) {
+                done += 1;
+                if (done === 2 || done % 5 === 0) {
+                    toast.loading(`正在打包「${folder.name}」 ${done - 1}/${entries.length}`, { id: toastId });
+                }
+                const relativePath = entry.relative_path || `file-${done}`;
+                try {
+                    const rawUrl = entry.url || "";
+                    const url = rawUrl.startsWith("http") || rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`;
+                    const res = await fetch(url, { cache: "no-store" });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    zip.file(relativePath, await res.blob());
+                } catch (err) {
+                    zip.file(
+                        `${relativePath}.error.txt`,
+                        `下载此文件失败：${err instanceof Error ? err.message : "未知错误"}`
+                    );
+                }
+            }
+            const blob = await zip.generateAsync({ type: "blob" });
+            const objectUrl = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = objectUrl;
+            link.download = `${folder.name}.zip`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(objectUrl);
+            toast.success(`已打包下载 ${entries.length} 个文件`, { id: toastId });
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "文件夹下载失败", { id: toastId });
+        }
+    };
+
     const downloadItem = (item: AdminFileItem) => {
         if (isFolder(item)) {
-            toast.info("文件夹暂不支持直接下载");
+            void downloadFolderAsZip(item);
             return;
         }
         window.open(adminFileDownloadUrl(item.id), "_blank", "noopener");
@@ -751,7 +891,7 @@ export function FileManager({ initialUri = FILE_ROOT_URI }: { initialUri?: strin
             setUri(`${item.path.replace(/\/+$/, "")}/`);
             return;
         }
-        if (isImage(item)) {
+        if (previewKind(item)) {
             setPreview(item);
             return;
         }
@@ -929,14 +1069,14 @@ export function FileManager({ initialUri = FILE_ROOT_URI }: { initialUri?: strin
                 >
                     {/* 按需求去掉左上角的勾选框：多选改成 Ctrl/Cmd+单击切换、Shift+单击范围选，
                         工具条另有「全选」；批量重命名/移动/复制/删除仍然用 selected 状态。 */}
-                    {isImage(item) && (
+                    {previewKind(item) && (
                         // 图片单击只选中，所以行内保留「预览 / 详情」两个直达入口。
                         // PC：悬停或键盘聚焦时出现；触摸设备（无 hover）常显。
                         <span className="pointer-coarse:opacity-100 absolute right-1 top-1 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
                             <button
                                 type="button"
                                 aria-label={`预览 ${item.name}`}
-                                title="预览大图（双击卡片同样可以）"
+                                title="预览（双击卡片同样可以）"
                                 onClick={() => setPreview(item)}
                                 className="rounded-md border bg-card/90 p-1 text-muted-foreground shadow-sm hover:text-primary"
                             >
@@ -1413,7 +1553,7 @@ export function FileManager({ initialUri = FILE_ROOT_URI }: { initialUri?: strin
                                                 {formatTime(item.updated_at)}
                                             </span>
                                             <span className="flex justify-end gap-0.5">
-                                                {isImage(item) && (
+                                                {previewKind(item) && (
                                                     <Button
                                                         variant="ghost"
                                                         size="icon-sm"
@@ -1528,18 +1668,16 @@ export function FileManager({ initialUri = FILE_ROOT_URI }: { initialUri?: strin
                             </SheetHeader>
 
                             <div className="flex shrink-0 flex-wrap items-center gap-1 border-b px-4 py-2">
-                                {isImage(detail) && (
+                                {previewKind(detail) && (
                                     <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setPreview(detail)}>
                                         <Eye className="size-3.5" />
                                         预览
                                     </Button>
                                 )}
-                                {!isFolder(detail) && (
-                                    <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => downloadItem(detail)}>
-                                        <Download className="size-3.5" />
-                                        下载
-                                    </Button>
-                                )}
+                                <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => downloadItem(detail)}>
+                                    <Download className="size-3.5" />
+                                    下载
+                                </Button>
                             </div>
 
                             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
@@ -1616,7 +1754,8 @@ export function FileManager({ initialUri = FILE_ROOT_URI }: { initialUri?: strin
 
             {/* ===== 图片预览弹窗 ===== */}
             {preview && (
-                <ImagePreviewDialog
+                <FilePreviewDialog
+                    key={preview.id}
                     item={preview}
                     onClose={() => setPreview(null)}
                     onOpenDetail={openDetailFromPreview}

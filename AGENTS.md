@@ -13,6 +13,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - 以"停止 dev server"结尾的流水线（lint / build / 提交等）跑完后，**不要**自动重启 dev。
 - 改动完成后**不要**自动跑 `lint` / `build`（`tsc` 同理）：只有明确说了"跑 lint""build""提交"这类指令时才跑。
   - 日常改完只在浏览器里（`localhost:<package.json dev 里的端口>`）自测效果，汇报保持简短，不要每次都附一大串检查报告。
+- **PowerShell 的命令分隔符是 `;`**（本机默认是 Windows PowerShell 5.1，不支持 `&&` 连接多条命令）：需要串行执行多条命令时写成 `cmd1; cmd2`，不要用 `&&`。
 
 ## 打包与部署（Windows 本机必读）
 

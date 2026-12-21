@@ -1,8 +1,10 @@
+import type { NextRequest } from "next/server";
+
 import { authedProxyFetch } from "@/lib/admin-api";
 
-// 用户中心 · 我的工单列表：GET /api/user/support-tickets → 远端 PRO /pro/support/tickets
-// 说明：PRO 后端目前只提供管理端列表与用户侧「按 ID 查详情/回复」，这个列表接口尚未开放（404）；
-// 弹窗会按「暂未开放」处理，等 PRO 补上同路径后前端自动可用。
-export async function GET() {
-    return authedProxyFetch("/pro/support/tickets", { method: "GET" });
+// 用户中心 · 我的工单列表：GET /api/user/support-tickets → 远端 /pro/support/tickets/my（需登录）
+// 实测：未登录 401；官方前端即调用该路径（带 page / page_size），返回 { list, total }。
+export async function GET(request: NextRequest) {
+    const search = request.nextUrl.search || "";
+    return authedProxyFetch(`/pro/support/tickets/my${search}`, { method: "GET" });
 }

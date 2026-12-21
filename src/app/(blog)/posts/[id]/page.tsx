@@ -129,6 +129,20 @@ export default async function Post({ params }: PostPageProps) {
             dialogTitle: string;
             dialogDesc: string;
         };
+        /** 打赏功能（post.reward.*） */
+        reward: {
+            enabled: boolean;
+            buttonText: string;
+            title: string;
+            wechatLabel: string;
+            alipayLabel: string;
+            wechatEnable: boolean;
+            alipayEnable: boolean;
+            wechatQr: string | null;
+            alipayQr: string | null;
+            listButtonText: string;
+            listButtonDesc: string;
+        };
     } | null = null;
     // 复制正文时的版权配置（post.copy.*）；null = 配置没取到，客户端不拦截也不追加
     let copyCopyright: ArticleCopyCopyrightConfig | null = null;
@@ -148,6 +162,20 @@ export default async function Post({ params }: PostPageProps) {
             showRewardButton: config.post?.copyright?.show_reward_button ?? true,
             showSubscribeButton: config.post?.copyright?.show_subscribe_button ?? true,
             showShareButton: config.post?.copyright?.show_share_button ?? true,
+            // 打赏弹层（post.reward.*）：总开关 + 两张收款码都取后台配置
+            reward: {
+                enabled: config.post?.reward?.enable === true,
+                buttonText: config.post?.reward?.button_text ?? "打赏作者",
+                title: config.post?.reward?.title ?? "感谢你赐予我前进的力量",
+                wechatLabel: config.post?.reward?.wechat_label ?? "微信",
+                alipayLabel: config.post?.reward?.alipay_label ?? "支付宝",
+                wechatEnable: config.post?.reward?.wechat_enable !== false,
+                alipayEnable: config.post?.reward?.alipay_enable !== false,
+                wechatQr: resolveAssetUrl(config.post?.reward?.wechat_qr),
+                alipayQr: resolveAssetUrl(config.post?.reward?.alipay_qr),
+                listButtonText: config.post?.reward?.list_button_text ?? "",
+                listButtonDesc: config.post?.reward?.list_button_desc ?? "",
+            },
             // 订阅弹窗（post.subscribe.*）：enable 才显示按钮，文案三件套直接取后台设置
             subscribe: {
                 enabled: config.post?.subscribe?.enable === true,
@@ -409,7 +437,14 @@ export default async function Post({ params }: PostPageProps) {
 
                 {/* 文章末尾：版权信息 + 打赏 / 订阅 / 分享（配置由服务端从 site-config 获取） */}
                 {actionsConfig && (
-                    <PostActions {...actionsConfig} title={article.title} url={`/posts/${article.id}`} />
+                    <PostActions
+                        {...actionsConfig}
+                        title={article.title}
+                        url={`/posts/${article.id}`}
+                        description={article.summaries?.[0]}
+                        coverImage={resolveAssetUrl(article.cover_url || article.top_img_url)}
+                        publishDate={formatDate(article.created_at)}
+                    />
                 )}
 
                 {/* 上一篇 / 下一篇（放在评论区上方） */}

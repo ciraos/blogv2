@@ -1,8 +1,9 @@
-﻿import { NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
 import { API_URL } from "@/lib/api"
 import { ACCESS_TOKEN_KEY, ACCESS_TOKEN_MAX_AGE, REFRESH_TOKEN_KEY, REFRESH_TOKEN_MAX_AGE } from "@/lib/auth"
+import { pickCaptchaFields } from "@/lib/captcha"
 
 interface LoginResponse {
     code: number
@@ -18,7 +19,7 @@ interface LoginResponse {
 
 // 登录：本应用同源路由，服务端转发到远端 /auth/login，成功后写入 httpOnly cookie
 export async function POST(request: NextRequest) {
-    let body: { email?: string; password?: string; remember?: boolean }
+    let body: ({ email?: string; password?: string; remember?: boolean } & Record<string, unknown>) | null
     try {
         body = await request.json()
     } catch {
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
         res = await fetch(`${API_URL}/auth/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password }),
+            body: JSON.stringify({ email, password, ...pickCaptchaFields(body) }),
             cache: "no-store",
         })
     } catch {

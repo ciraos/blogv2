@@ -49,6 +49,40 @@ export async function authedProxyFetch(path: string, init?: RequestInit): Promis
 /** 管理端路由沿用的旧名字（实现与 authedProxyFetch 完全相同） */
 export const adminProxyFetch = authedProxyFetch;
 
+/**
+ * 可选登录态的同源代理：有 token 就带上，没有也照常转发。
+ * 用于「登录可选」的接口（如下单：登录后订单归到账号下，游客则靠邮箱 + 交易号找回）。
+ */
+export async function optionalAuthProxyFetch(path: string, init?: RequestInit): Promise<NextResponse> {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(ACCESS_TOKEN_KEY)?.value;
+
+    const headers = new Headers(init?.headers);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    if (init?.body && !headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/json");
+    }
+
+    let res: Response;
+    try {
+        res = await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store" });
+    } catch {
+        return NextResponse.json({ code: 502, message: "无法连接后端服务", data: null }, { status: 502 });
+    }
+
+    const text = await res.text();
+    let json: unknown = null;
+    try {
+        json = JSON.parse(text);
+    } catch {
+        // 非 JSON 响应
+    }
+    return NextResponse.json(
+        json ?? { code: res.status, message: text || `请求失败（HTTP ${res.status}）`, data: null },
+        { status: res.ok ? 200 : res.status }
+    );
+}
+
 /** 取 cookie 里的登录 token；没有则返回 null（未登录） */
 export async function adminToken(): Promise<string | null> {
     const cookieStore = await cookies();

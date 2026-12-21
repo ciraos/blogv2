@@ -14,6 +14,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useCaptcha } from "@/components/ui/captcha-field";
 
 import { ApiError, loginApi } from "@/lib/api";
 import { OAuthButtons, type OAuthProviderOption } from "@/components/(auth)/oauth-buttons";
@@ -34,6 +35,7 @@ export function LoginPage({
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    const captcha = useCaptcha();
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -43,11 +45,16 @@ export function LoginPage({
             setError("请输入邮箱和密码");
             return;
         }
+        const captchaError = captcha.validate();
+        if (captchaError) {
+            setError(captchaError);
+            return;
+        }
 
         setLoading(true);
         try {
             // 登录走本应用同源路由 /api/auth/login（服务端转发 + 写入 httpOnly cookie）
-            await loginApi(email.trim(), password, remember);
+            await loginApi(email.trim(), password, remember, captcha.payload);
             router.replace("/admin/dashboard");
         } catch (err) {
             if (err instanceof ApiError) {
@@ -55,6 +62,8 @@ export function LoginPage({
             } else {
                 setError("登录失败，请稍后重试");
             }
+            // 图形验证码无论对错都只允许消费一次，失败后换一张
+            captcha.reset();
         } finally {
             setLoading(false);
         }
@@ -119,6 +128,7 @@ export function LoginPage({
                             </button>
                         </div>
                     </Field>
+                    {captcha.element}
                 </FieldGroup>
 
                 {/* 记住我：勾选 → cookie 持久 7 天；不勾 → 会话 cookie（关浏览器即退出） */}
