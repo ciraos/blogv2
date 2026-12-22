@@ -55,7 +55,7 @@ export function ArticleCard({ article, defaultCover, enablePrimaryColorTag = fal
                             置顶
                         </span>
                     )}
-                    <h2 className="editorial-serif line-clamp-2 text-[17px] leading-snug font-semibold transition-colors group-hover:text-primary group-hover:underline group-hover:decoration-primary/40 group-hover:underline-offset-4">
+                    <h2 className="article-card-title editorial-serif line-clamp-2 text-[17px] leading-snug font-semibold transition-colors group-hover:text-primary group-hover:underline group-hover:decoration-primary/40 group-hover:underline-offset-4">
                         {article.title}
                     </h2>
                 </div>

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { Clock } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Clock } from "lucide-react";
 
 import { ArticleBody } from "@/components/(blog)/article-body";
 import { ArticleSummary } from "@/components/(blog)/article-summary";
 import { CommentBarrage } from "@/components/(blog)/comment-barrage";
 import { CommentCarousel } from "@/components/(blog)/comment-carousel";
+import { CoverImage } from "@/components/(blog)/cover-image";
 import { JsonLd } from "@/components/(blog)/json-ld";
 import { PostActions } from "@/components/(blog)/post-actions";
 import { PostComments } from "@/components/(blog)/post-comments";
@@ -20,7 +21,7 @@ import { patchArticleContent } from "@/lib/article-shortcodes";
 import { getCommentAuthor } from "@/lib/comment-author";
 import { renderCopyrightHtml, type ArticleCopyCopyrightConfig } from "@/lib/post-copyright";
 import { requireSiteConfigs } from "@/lib/site-config";
-import { daysSincePublished, resolvePostCover, toPlainSummary } from "@/lib/post-display";
+import { daysSincePublished, formatPostDate, resolvePostCover, toPlainSummary } from "@/lib/post-display";
 import { splitKeywords } from "@/lib/seo";
 import { articleSchema, breadcrumbSchema } from "@/lib/structured-data";
 import { resolveAssetUrl } from "@/lib/utils";
@@ -387,7 +388,9 @@ export default async function Post({ params }: PostPageProps) {
                 ) : (
                     /* 无封面图：回退为普通文章头部 */
                     <header className="space-y-3 border-b pb-6">
-                        <h1 className="post-title text-2xl font-bold leading-snug tracking-tight md:text-3xl">{article.title}</h1>
+                        <h1 className="post-title text-2xl font-bold leading-snug tracking-tight md:text-3xl">
+                            {article.title}
+                        </h1>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                             <span>发布于 {formatDate(article.created_at)}</span>
                             {article.ip_location && <span>· {article.ip_location}</span>}
@@ -449,19 +452,45 @@ export default async function Post({ params }: PostPageProps) {
 
                 {/* 上一篇 / 下一篇（放在评论区上方） */}
                 {(prev || next) && (
-                    <nav className="mt-10 grid grid-cols-1 gap-0 border-t border-border/60 pt-2 sm:grid-cols-2">
+                    <nav className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         {prev ? (
-                            <Link href={`/posts/${prev.id}`} className="group border-t border-border/60 py-3 transition-colors">
-                                <div className="text-xs text-muted-foreground">← 上一篇</div>
-                                <div className="mt-1 line-clamp-1 text-sm font-medium group-hover:text-primary">{prev.title}</div>
+                            <Link
+                                href={`/posts/${prev.id}`}
+                                className="post-nav-card group"
+                            >
+                                <span className="relative z-10 inline-flex w-fit items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary shadow-sm backdrop-blur-sm">
+                                    <ArrowLeft className="size-3 transition-transform duration-300 group-hover:-translate-x-0.5" aria-hidden />
+                                    上一篇
+                                </span>
+                                <div className="relative z-10 mt-2.5 line-clamp-1 text-sm font-semibold tracking-tight transition-colors group-hover:text-primary sm:text-[15px]">
+                                    {prev.title}
+                                </div>
+                                <ArrowLeft
+                                    aria-hidden
+                                    strokeWidth={1.8}
+                                    className="pointer-events-none absolute right-2 bottom-[-18px] z-0 size-20 -rotate-12 text-primary/10 transition-all duration-500 group-hover:right-0 group-hover:-rotate-6 group-hover:text-primary/25"
+                                />
                             </Link>
                         ) : (
-                            <span />
+                            <span className="hidden sm:block" />
                         )}
                         {next && (
-                            <Link href={`/posts/${next.id}`} className="group border-t border-border/60 py-3 text-right transition-colors sm:border-t-0 sm:border-l sm:pl-5">
-                                <div className="text-xs text-muted-foreground">下一篇 →</div>
-                                <div className="mt-1 line-clamp-1 text-sm font-medium group-hover:text-primary">{next.title}</div>
+                            <Link
+                                href={`/posts/${next.id}`}
+                                className="post-nav-card post-nav-card-next group text-right"
+                            >
+                                <span className="relative z-10 ml-auto inline-flex w-fit items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary shadow-sm backdrop-blur-sm">
+                                    下一篇
+                                    <ArrowRight className="size-3 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
+                                </span>
+                                <div className="relative z-10 mt-2.5 line-clamp-1 text-sm font-semibold tracking-tight transition-colors group-hover:text-primary sm:text-[15px]">
+                                    {next.title}
+                                </div>
+                                <ArrowRight
+                                    aria-hidden
+                                    strokeWidth={1.8}
+                                    className="pointer-events-none absolute left-2 bottom-[-18px] z-0 size-20 rotate-12 text-primary/10 transition-all duration-500 group-hover:left-0 group-hover:rotate-6 group-hover:text-primary/25"
+                                />
                             </Link>
                         )}
                     </nav>
@@ -473,17 +502,59 @@ export default async function Post({ params }: PostPageProps) {
                 {commentsNode}
 
                 {article.related_articles.length > 0 && (
-                    <section className="mt-10 border-t pt-6">
-                        <h2 className="text-lg font-semibold">相关文章</h2>
-                        <ul className="mt-3 space-y-2">
-                            {article.related_articles.map((related) => (
-                                <li key={related.id}>
-                                    <Link href={`/posts/${related.id}`} className="text-sm text-primary hover:underline">
-                                        {related.title}
+                    <section className="mt-10">
+                        <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-3">
+                            <div className="flex items-center gap-2">
+                                <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                    <BookOpen className="size-4" aria-hidden />
+                                </span>
+                                <h2 className="text-lg font-semibold">相关文章</h2>
+                            </div>
+                            <span className="text-xs text-muted-foreground">共 {article.related_articles.length} 篇</span>
+                        </div>
+                        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            {article.related_articles.map((related) => {
+                                const relatedCover = resolveAssetUrl(related.cover_url);
+                                return (
+                                    <Link
+                                        key={related.id}
+                                        href={`/posts/${related.id}`}
+                                        className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/60 bg-card p-2 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_28px_-20px_rgba(0,0,0,0.45)]"
+                                    >
+                                        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-muted">
+                                            {relatedCover ? (
+                                                <CoverImage
+                                                    src={relatedCover}
+                                                    alt={related.title}
+                                                    fill
+                                                    sizes="(max-width: 640px) 100vw, 232px"
+                                                    className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                                                />
+                                            ) : (
+                                                <div className="flex size-full items-center justify-center text-muted-foreground">
+                                                    <BookOpen className="size-6 opacity-50" aria-hidden />
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="min-w-0 px-0.5 pt-2.5 pb-0.5">
+                                            <h3
+                                                className="related-article-title editorial-serif truncate text-sm leading-snug font-semibold transition-colors group-hover:text-primary"
+                                                title={related.title}
+                                            >
+                                                {related.title}
+                                            </h3>
+                                            <div className="mt-1.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+                                                <time className="font-mono tabular-nums">{formatPostDate(related.created_at)}</time>
+                                                <ArrowUpRight
+                                                    className="ml-auto size-3.5 text-primary opacity-0 transition-opacity group-hover:opacity-100"
+                                                    aria-hidden
+                                                />
+                                            </div>
+                                        </div>
                                     </Link>
-                                </li>
-                            ))}
-                        </ul>
+                                );
+                            })}
+                        </div>
                     </section>
                 )}
             </article>

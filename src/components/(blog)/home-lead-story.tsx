@@ -43,7 +43,7 @@ export function HomeLeadStory({ article, defaultCover }: HomeLeadStoryProps) {
                         <span>头条</span>
                     </p>
 
-                    <h2 className="editorial-serif mt-3 text-2xl leading-[1.25] font-bold transition-colors group-hover:text-primary sm:text-3xl">
+                    <h2 className="article-card-title editorial-serif mt-3 text-2xl leading-[1.25] font-bold transition-colors group-hover:text-primary sm:text-3xl">
                         {article.title}
                     </h2>
 

@@ -58,13 +58,13 @@ export function ArticleCardGrid({ article, defaultCover, enablePrimaryColorTag =
                 )}
             </div>
 
-            <div className="flex min-h-0 flex-1 flex-col p-4">
-                <h2 className="editorial-serif line-clamp-2 text-[15.5px] leading-snug font-semibold transition-colors group-hover:text-primary">
+            <div className="flex min-h-0 flex-1 flex-col p-3.5">
+                <h2 className="article-card-title editorial-serif line-clamp-2 text-[15px] leading-snug font-semibold transition-colors group-hover:text-primary">
                     {article.title}
                 </h2>
 
                 {summary && (
-                    <p className="mt-2 line-clamp-2 text-[12.5px] leading-relaxed text-muted-foreground">{summary}</p>
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{summary}</p>
                 )}
 
                 <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-3 text-[11px] text-muted-foreground">
@@ -96,9 +96,9 @@ export function ArticleCardGrid({ article, defaultCover, enablePrimaryColorTag =
 }
 
 /**
- * 文章列表容器：双列网格（≥640px 两列，更宽仍两列 —— 内容区约 960px，
- * 三列会把标题挤到一行两三个字）。
+ * 文章列表容器：手机单列；≥640px 两列；≥1280px 三列。
+ * 壁纸页内容区宽约 1200px，三列时卡片约 380px，避免双列封面过大。
  */
 export function ArticleGrid({ children }: { children: React.ReactNode }) {
-    return <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">{children}</div>;
+    return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</div>;
 }

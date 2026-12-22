@@ -23,7 +23,7 @@ interface PagedArticleListProps {
  * 注意每页条数（post.default.page_size）不在这里取——它必须在调用方取数前就确定，
  * 否则 API 拉回来的条数与本组件算出的总页数会对不上。
  */
-// 列数随内容区宽度自适应：窄 2 列、宽 4 列（container query，见 globals.css .article-grid）
+// 列数随宽度自适应：手机单列、≥640px 两列、≥1280px 三列（见 ArticleGrid）
 export async function PagedArticleList({
     articles,
     total,
