@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { RequiredMark } from "@/components/ui/required-mark";
 import { Input } from "@/components/ui/input";
 import {
@@ -283,24 +284,17 @@ export function LinkCreateButton() {
                                     />
                                 </label>
                             </div>
-                            {/* 跳过健康检查：左侧文字 + 右侧开关（开启后背景变绿、滑块右滚） */}
-                            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-green-500/20 bg-green-500/10 px-3 py-3">
-                                <span className="text-xs leading-snug">
-                                    <span className="block font-medium text-foreground">跳过健康检查</span>
-                                    <span className="block text-[11px] text-muted-foreground/70">启用后后台不再对该友链执行自动健康检查</span>
+                            {/* 跳过健康检查：官方 FormSwitch 风格（左侧标题 + 下方说明，右侧开关） */}
+                            <label className="flex cursor-pointer items-center justify-between gap-4 py-2">
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-medium text-foreground/80">跳过健康检查</span>
+                                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">启用后后台不再对该友链执行自动健康检查</span>
                                 </span>
-                                <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
-                                    <input
-                                        type="checkbox"
-                                        role="switch"
-                                        aria-label="跳过健康检查"
-                                        checked={form.skip_health_check}
-                                        onChange={(e) => setForm({ ...form, skip_health_check: e.target.checked })}
-                                        className="peer sr-only"
-                                    />
-                                    <span aria-hidden className="absolute inset-0 rounded-full bg-input transition-colors peer-checked:bg-green-500" />
-                                    <span aria-hidden className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-                                </span>
+                                <Switch
+                                    aria-label="跳过健康检查"
+                                    checked={form.skip_health_check}
+                                    onCheckedChange={(checked) => setForm({ ...form, skip_health_check: checked })}
+                                />
                             </label>
                             <div className="flex justify-end gap-2 pt-2">
                                 <Button variant="outline" onClick={close}>

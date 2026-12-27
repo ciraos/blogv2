@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * 页头时钟（系统设置 → 导航与页头 → 页头附加项 → 显示时钟，`header.nav.clock`）。
+ * 页头时钟（系统设置 → 首页设置 → 页头附加项 → 显示时钟，`header.nav.clock`）。
  *
  * 两个约束：
  * 1. **SSR 不渲染时间**：服务端时钟和访客本地时区未必一致，直出会造成 hydration 不一致，

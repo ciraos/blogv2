@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, Loader2, Save, Server, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -64,20 +65,19 @@ function FieldControl({
 }) {
     if (field.kind === "switch") {
         return (
-            <label className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2">
-                <input
-                    type="checkbox"
-                    className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
-                    checked={value === true}
-                    disabled={disabled}
-                    onChange={(e) => onChange(e.target.checked)}
-                />
-                <span className="min-w-0">
-                    <span className="block text-sm">{field.label}</span>
+            <label className="flex cursor-pointer items-center justify-between gap-4 py-2">
+                <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-foreground/80">{field.label}</span>
                     {field.description && (
-                        <span className="mt-0.5 block text-xs text-muted-foreground/80">{field.description}</span>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{field.description}</span>
                     )}
                 </span>
+                <Switch
+                    aria-label={field.label}
+                    checked={value === true}
+                    disabled={disabled}
+                    onCheckedChange={onChange}
+                />
             </label>
         );
     }

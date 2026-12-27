@@ -35,7 +35,8 @@ function formatRelative(iso: string, now: number): string {
 
 /**
  * 说说的卡片底色：十二种低饱和纸色，按 id 稳定取一种（不是随机 —— 同一条说说刷新前后颜色一致）。
- * 深浅色各一份：浅色用 100 号浅底，深色用同色系 6% 透明度，避免在暗背景上炸眼。
+ * 只在浅色模式使用；深色模式统一用站点的 --card 卡面（见 EssayCard 的 dark:bg-card），
+ * 避免每张卡片在深色背景上叠一层 6% 彩色半透明底，显得发灰、发脏且彼此不一致。
  *
  * 色板从 5 → 8 → 12：
  *  - 5 色时 id 连号（1、2、3…），`hash % 5` 会退化成「emerald→amber→teal→rose→violet」的整齐循环；
@@ -44,18 +45,18 @@ function formatRelative(iso: string, now: number): string {
  * 新增的颜色优先挑色相离得远的（靛 / 品红 / 青 / 石），避免和已有 8 色糊成一片。
  */
 const ESSAY_TONES = [
-    { bg: "bg-amber-100/80 dark:bg-amber-400/[0.06]" },
-    { bg: "bg-teal-100/80 dark:bg-teal-400/[0.06]" },
-    { bg: "bg-rose-100/80 dark:bg-rose-400/[0.06]" },
-    { bg: "bg-violet-100/80 dark:bg-violet-400/[0.06]" },
-    { bg: "bg-emerald-100/80 dark:bg-emerald-400/[0.06]" },
-    { bg: "bg-sky-100/80 dark:bg-sky-400/[0.06]" },
-    { bg: "bg-orange-100/80 dark:bg-orange-400/[0.06]" },
-    { bg: "bg-lime-100/80 dark:bg-lime-400/[0.06]" },
-    { bg: "bg-indigo-100/80 dark:bg-indigo-400/[0.06]" },
-    { bg: "bg-fuchsia-100/80 dark:bg-fuchsia-400/[0.06]" },
-    { bg: "bg-cyan-100/80 dark:bg-cyan-400/[0.06]" },
-    { bg: "bg-stone-100/80 dark:bg-stone-400/[0.06]" },
+    { bg: "bg-amber-100/80" },
+    { bg: "bg-teal-100/80" },
+    { bg: "bg-rose-100/80" },
+    { bg: "bg-violet-100/80" },
+    { bg: "bg-emerald-100/80" },
+    { bg: "bg-sky-100/80" },
+    { bg: "bg-orange-100/80" },
+    { bg: "bg-lime-100/80" },
+    { bg: "bg-indigo-100/80" },
+    { bg: "bg-fuchsia-100/80" },
+    { bg: "bg-cyan-100/80" },
+    { bg: "bg-stone-100/80" },
 ] as const;
 
 /** 色板大小：瀑布流里做「相邻不撞色」时要用 */
@@ -117,7 +118,7 @@ export function EssayCard({ essay, onImageClick, onComment, toneIndex }: EssayCa
 
     return (
                 <article
-            className={`group/essay soft-surface soft-surface-hover p-4 transition-transform duration-200 hover:-translate-y-0.5 ${tone.bg}`}
+            className={`group/essay soft-surface soft-surface-hover p-4 transition-transform duration-200 hover:-translate-y-0.5 ${tone.bg} dark:bg-card`}
         >
             {/* 说说内容：轻量 Markdown（换行原样保留，另支持 **粗体** *斜体* ~~删除线~~ `代码` [链接](url) ![图片](url)） */}
             <EssayContent

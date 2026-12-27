@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
     AI_EMBEDDING_MODEL_OPTIONS,
@@ -224,30 +225,6 @@ function SecretInput({
     );
 }
 
-
-/** 开关（本站没有 ui/switch，这里用令牌描一个；比复选框更贴官方那把开关） */
-function Switch({ checked, label, onChange }: { checked: boolean; label: string; onChange: (next: boolean) => void }) {
-    return (
-        <span
-            className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
-                checked ? "border-primary bg-primary" : "border-border bg-muted"
-            }`}
-        >
-            <input
-                type="checkbox"
-                checked={checked}
-                onChange={(e) => onChange(e.target.checked)}
-                aria-label={label}
-                className="peer sr-only"
-            />
-            <span
-                className={`pointer-events-none absolute left-0.5 size-3.5 rounded-full bg-card shadow-sm transition-transform ${
-                    checked ? "translate-x-4" : ""
-                }`}
-            />
-        </span>
-    );
-}
 
 /** 提供商下拉：已知 6 家 + 「自定义」（后端 Profile 的 provider 是自由字符串，线上就有 custom） */
 const PROFILE_PROVIDER_OPTIONS = [...AI_PROVIDER_OPTIONS, { value: "custom", label: "自定义（custom）" }];
@@ -509,8 +486,8 @@ function ProfileCard({
                     <label className="cursor-pointer" title={profile.enabled === true ? "停用这个 Profile" : "启用这个 Profile"}>
                         <Switch
                             checked={profile.enabled === true}
-                            label={`启用 Profile ${index + 1}`}
-                            onChange={(next) => onPatch({ enabled: next })}
+                            aria-label={`启用 Profile ${index + 1}`}
+                            onCheckedChange={(next) => onPatch({ enabled: next })}
                         />
                     </label>
                     <button
@@ -855,15 +832,19 @@ export function AiSettingsPanel({
 
     /** 开关行：左侧标题（+ PRO 标）+ 下方说明，开关在右（官方同款结构） */
     const switchRow = (field: SettingsField) => (
-        <label className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border px-3 py-2.5">
-            <span className="min-w-0">
-                <span className="flex items-center gap-1.5 text-sm font-medium">
+        <label className="flex cursor-pointer items-center justify-between gap-4 py-2">
+            <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
                     {field.label}
                     <ProBadge />
                 </span>
-                {field.hint && <span className="mt-0.5 block text-[11px] text-muted-foreground">{field.hint}</span>}
+                {field.hint && <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{field.hint}</span>}
             </span>
-            <Switch checked={draft[field.key] === true} label={field.label} onChange={(next) => onChange(field.key, next)} />
+            <Switch
+                aria-label={field.label}
+                checked={draft[field.key] === true}
+                onCheckedChange={(next) => onChange(field.key, next)}
+            />
         </label>
     );
 

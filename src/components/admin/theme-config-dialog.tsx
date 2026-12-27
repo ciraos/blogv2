@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { getUserThemeConfigApi, getThemeSettingsApi, saveUserThemeConfigApi } from "@/lib/api-themes-write";
 import type { ThemeConfigValues, ThemeSettingField, ThemeSettingGroup } from "@/types/themes";
@@ -85,17 +85,21 @@ function FieldControl({
 
     if (type === "switch") {
         return (
-            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2">
-                <span className="min-w-0">
-                    <span className="text-sm font-medium">
+            <label className="flex cursor-pointer items-center justify-between gap-4 py-2">
+                <span className="min-w-0 flex-1">
+                    <span className="text-sm font-medium text-foreground/80">
                         {field.label}
                         {field.required && <span className="ml-1 text-destructive">*</span>}
                     </span>
                     {field.description && (
-                        <span className="mt-0.5 block text-xs text-muted-foreground">{field.description}</span>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{field.description}</span>
                     )}
                 </span>
-                <Checkbox checked={value === true} onCheckedChange={(checked) => onChange(checked === true)} />
+                <Switch
+                    aria-label={field.label}
+                    checked={value === true}
+                    onCheckedChange={(checked) => onChange(checked)}
+                />
             </label>
         );
     }

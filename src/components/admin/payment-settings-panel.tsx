@@ -16,7 +16,7 @@ import { Check, ChevronRight, Copy, CreditCard, Loader2, Save, Zap } from "lucid
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import {
     getPaymentConfigDetailsApi,
@@ -366,14 +366,14 @@ export function PaymentSettingsPanel() {
                                 )}
                             </button>
 
-                            <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-                                <Checkbox
+                            <label className="flex shrink-0 cursor-pointer items-center gap-3 text-sm font-medium text-foreground/80">
+                                启用
+                                <Switch
                                     checked={enabled}
                                     disabled={!supported || !configured || Boolean(busy[`toggle:${def.slug}`])}
-                                    onCheckedChange={(checked) => void handleToggle(def, checked === true)}
+                                    onCheckedChange={(checked) => void handleToggle(def, checked)}
                                     aria-label={`启用${def.name}`}
                                 />
-                                启用
                             </label>
                         </header>
 

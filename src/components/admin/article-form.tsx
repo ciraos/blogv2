@@ -25,6 +25,7 @@ import { ArticleBody } from "@/components/(blog)/article-body";
 import { MarkdownEditor } from "@/components/admin/markdown-editor";
 import { SeoScorePanel } from "@/components/admin/seo-score-panel";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useConfirm } from "@/components/confirm-provider";
 import { Input } from "@/components/ui/input";
 import {
@@ -233,30 +234,17 @@ function SwitchRow({
     disabled?: boolean;
 }) {
     return (
-        <label className={`flex items-center justify-between gap-3 ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}>
-            <span className="min-w-0 text-xs leading-snug">
-                <span className={`block font-medium ${disabled ? "text-muted-foreground" : "text-foreground"}`}>{label}</span>
-                {description && <span className="mt-0.5 block text-[11px] text-muted-foreground/80">{description}</span>}
+        <label className={`flex items-center justify-between gap-4 py-2 ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}>
+            <span className="min-w-0 flex-1">
+                <span className={`block text-sm font-medium ${disabled ? "text-muted-foreground" : "text-foreground/80"}`}>{label}</span>
+                {description && <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{description}</span>}
             </span>
-            <span className="relative inline-flex h-5 w-9 shrink-0 items-center">
-                <input
-                    type="checkbox"
-                    role="switch"
-                    aria-label={label}
-                    checked={checked}
-                    disabled={disabled}
-                    onChange={(e) => onChange?.(e.target.checked)}
-                    className="peer sr-only"
-                />
-                <span
-                    aria-hidden
-                    className="absolute inset-0 rounded-full bg-input transition-colors peer-checked:bg-primary peer-disabled:opacity-60"
-                />
-                <span
-                    aria-hidden
-                    className="absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4"
-                />
-            </span>
+            <Switch
+                aria-label={label}
+                checked={checked}
+                disabled={disabled}
+                onCheckedChange={(next) => onChange?.(next)}
+            />
         </label>
     );
 }

@@ -21,10 +21,10 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import {
     AI_SETTINGS_FIELDS,
     AI_SETTINGS_KEYS,
@@ -110,7 +110,7 @@ interface SettingsSearchHit {
 }
 
 /**
- * 后台系统设置：站点信息 / Logo 与图标 / 外观 / 页脚。
+ * 后台系统设置：站点信息 / Logo 与图标 / 外观 / 页面样式等分区。
  *
  * 首屏值来自服务端取的 /public/site-config；保存时只提交改动项
  * （POST /api/admin/settings/update → 远端 /settings/update），保存后 router.refresh() 让
@@ -443,7 +443,7 @@ export function SettingsManager({ config }: { config: SiteConfig }) {
                 {/* ===== 左侧导航栏（桌面端）===== */}
                 <aside className="hidden w-60 shrink-0 border-r border-border/60 bg-muted/30 lg:block">
                     {/* 外层负责铺满整列（背景/分隔线连续），内层 sticky 跟随滚动 */}
-                    <div className="sticky top-4 flex max-h-[calc(100dvh-6rem)] flex-col">
+                    <div className="sticky top-0 flex h-[calc(100dvh-0.75rem)] flex-col">
                         <div className="p-3 pb-2">{searchBox}</div>
                         <div className="flex-1 overflow-y-auto px-2 pb-4 pt-2">{navList}</div>
                     </div>
@@ -715,27 +715,26 @@ function FieldControl({
 
     if (field.type === "boolean") {
         return (
-            // 开关占整行：文字在左、勾选框在右，说明文字挂在标签下方 —— 整行读起来像一条设置项，
-            // 而不是一个孤立的复选框（半宽格子里原来就是这样，和相邻输入框对不齐）。
+            // 对齐官方 FormSwitch：无边框行，左侧标题 + 下方说明，右侧胶囊开关。
             // field.disabled：只读展示（后端暂不支持该能力），不可点、不参与保存。
             <label
                 className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm",
+                    "flex items-center justify-between gap-4 py-2 text-sm",
                     field.disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
                 )}
             >
                 <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                        <span className="truncate">{field.label}</span>
+                        <span className="block text-sm font-medium text-foreground/80">{field.label}</span>
                         {UNVERIFIABLE_SETTINGS_KEYS.has(field.key) && <UnverifiableHint />}
                     </span>
                     {field.hint && (
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={field.hint}>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                             {field.hint}
                         </span>
                     )}
                 </span>
-                <Checkbox
+                <Switch
                     checked={value === true}
                     disabled={field.disabled}
                     onCheckedChange={(checked) => onChange(checked === true)}
@@ -1013,7 +1012,6 @@ function ImageUploadButton({
         <>
             <Button
                 type="button"
-                variant="outline"
                 size="icon-lg"
                 aria-label={`上传${fieldLabel}`}
                 title="上传图片"
@@ -1206,9 +1204,13 @@ function ListSubField({
 
     if (sub.type === "boolean") {
         return (
-            <label className="flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs">
-                <Checkbox checked={value === true} onCheckedChange={(checked) => onChange(checked === true)} aria-label={aria} />
-                <span className="truncate text-muted-foreground">{sub.label}</span>
+            <label className="flex h-8 cursor-pointer items-center justify-between gap-3">
+                <span className="truncate text-sm font-medium text-foreground/80">{sub.label}</span>
+                <Switch
+                    checked={value === true}
+                    onCheckedChange={(checked) => onChange(checked === true)}
+                    aria-label={aria}
+                />
             </label>
         );
     }

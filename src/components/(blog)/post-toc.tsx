@@ -27,6 +27,11 @@ export function PostToc({
     const itemsRef = useRef<TocItem[]>([]);
     // 当前高亮项（用 ref 记住，滚动时才能判断"变了没"并决定要不要写 hash）
     const activeRef = useRef<string>("");
+    // 已缓存的正文标题节点：滚动时不再反复 querySelectorAll / getElementById
+    const headingsRef = useRef<{ id: string; el: HTMLElement }[]>([]);
+    // 刚点击目录触发的平滑滚动期间，跳过高亮/URL hash 的逐标题刷新（减少重渲染与 replaceState）
+    const programmaticRef = useRef(false);
+    const programmaticTimerRef = useRef<number | null>(null);
     // 是否允许写 URL hash：官方 post.toc.hash_update_mode，none=禁用
     const hashEnabled = hashUpdateMode !== "none";
     // 客户端路由判断：软导航（文章→首页）时服务端 x-pathname 可能不更新，
@@ -66,6 +71,12 @@ export function PostToc({
         (id: string) => {
             const el = document.getElementById(id);
             if (!el) return;
+            programmaticRef.current = true;
+            if (programmaticTimerRef.current !== null) window.clearTimeout(programmaticTimerRef.current);
+            programmaticTimerRef.current = window.setTimeout(() => {
+                programmaticRef.current = false;
+                programmaticTimerRef.current = null;
+            }, 900);
             el.scrollIntoView({ behavior: "smooth", block: "start" });
             if (hashEnabled) history.replaceState(null, "", `#${id}`);
             activeRef.current = id;
@@ -73,6 +84,14 @@ export function PostToc({
         },
         [hashEnabled]
     );
+
+    // 目录项变化后缓存对应标题元素，避免滚动监听里反复查 DOM
+    useEffect(() => {
+        if (!isPost) return;
+        headingsRef.current = tocItems
+            .map((item) => ({ id: item.id, el: document.getElementById(item.id) }))
+            .filter((entry): entry is { id: string; el: HTMLElement } => entry.el !== null);
+    }, [tocItems, isPost]);
 
     // 收集时机：
     // 1. 挂载后立即尝试一次（SSR 首屏正文已在 DOM，但标题 id 可能尚未生成）
@@ -85,43 +104,71 @@ export function PostToc({
         collectToc();
 
         let timer: ReturnType<typeof setTimeout> | undefined;
+        let rafId = 0;
+        let hashTimer = 0;
         const observer = new MutationObserver(() => {
             clearTimeout(timer);
             timer = setTimeout(collectToc, 120);
         });
         observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
 
-        const onScroll = () => {
+        const updateActive = () => {
             // 正文已出现但目录仍为空 → 重试收集（修复空目录时 listRef 为 null 导致的死锁）
             if (itemsRef.current.length === 0 && document.querySelector(".article-body")) {
                 collectToc();
             }
-            const els = listRef.current?.querySelectorAll<HTMLElement>("[data-toc-id]");
-            if (!els || els.length === 0) return;
+            const entries = headingsRef.current;
+            if (entries.length === 0) return;
             let current = "";
-            for (const el of els) {
-                const heading = document.getElementById(el.dataset.tocId || "");
-                if (heading && heading.getBoundingClientRect().top <= 100) {
-                    current = el.dataset.tocId || "";
-                }
+            for (const entry of entries) {
+                if (entry.el.getBoundingClientRect().top <= 100) current = entry.id;
             }
-            if (!current && els.length > 0) {
-                current = els[els.length - 1].dataset.tocId || "";
-            }
+            if (!current) current = entries[entries.length - 1].id;
             // 只更新高亮，不做 scrollIntoView 跟随——
             // 侧边栏不是滚动容器，scrollIntoView 会滚动整个页面，与用户滚动冲突（页面被拽住）
             if (current && current !== activeRef.current) {
                 activeRef.current = current;
                 setActiveId(current);
                 // 滚动驱动的高亮变化同步到 URL hash（官方 post.toc.hash_update_mode=replace 的语义）
-                if (hashEnabled) history.replaceState(null, "", `#${current}`);
+                // 连续跨多个标题时只在停下后写一次，避免滚动过程中反复 replaceState
+                if (hashEnabled) {
+                    window.clearTimeout(hashTimer);
+                    const nextHash = `#${current}`;
+                    hashTimer = window.setTimeout(() => {
+                        history.replaceState(null, "", nextHash);
+                    }, 120);
+                }
+            }
+        };
+        const onScroll = () => {
+            if (programmaticRef.current) return;
+            if (rafId) return;
+            rafId = window.requestAnimationFrame(() => {
+                rafId = 0;
+                updateActive();
+            });
+        };
+        const onScrollEnd = () => {
+            if (!programmaticRef.current) return;
+            programmaticRef.current = false;
+            if (programmaticTimerRef.current !== null) {
+                window.clearTimeout(programmaticTimerRef.current);
+                programmaticTimerRef.current = null;
             }
         };
         window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("scrollend", onScrollEnd);
         return () => {
             clearTimeout(timer);
+            window.clearTimeout(hashTimer);
+            if (rafId) window.cancelAnimationFrame(rafId);
+            if (programmaticTimerRef.current !== null) {
+                window.clearTimeout(programmaticTimerRef.current);
+                programmaticTimerRef.current = null;
+            }
             observer.disconnect();
             window.removeEventListener("scroll", onScroll);
+            window.removeEventListener("scrollend", onScrollEnd);
         };
     }, [collectToc, isPost, hashEnabled]);
 

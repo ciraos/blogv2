@@ -3,12 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import hljs from "highlight.js/lib/core";
 import xml from "highlight.js/lib/languages/xml";
+import css from "highlight.js/lib/languages/css";
+import javascript from "highlight.js/lib/languages/javascript";
 import { RotateCcw, Wand2, WrapText } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 // HTML 高亮复用文章代码块那套 highlight.js（同一个包、同一份 xml 语法）
 if (!hljs.getLanguage("xml")) hljs.registerLanguage("xml", xml);
+if (!hljs.getLanguage("css")) hljs.registerLanguage("css", css);
+if (!hljs.getLanguage("javascript")) hljs.registerLanguage("javascript", javascript);
 
 /** 块级标签：只有它们之间才值得换行缩进。
  *  span / a / code / strong 这类行内标签之间**不能**插换行——HTML 会把换行渲染成一个空格，
@@ -85,10 +89,13 @@ export function SettingsCodeField({ value, onChange, language = "html", rows = 1
     const [undoValue, setUndoValue] = useState<string | null>(null);
     /** 自动换行开关：关掉后长行横向滚动（看整行结构时用） */
     const [softWrap, setSoftWrap] = useState(true);
+    const isHtml = language === "html" || language === "xml";
 
     const highlighted = useMemo(() => {
         try {
-            const html = hljs.highlight(value || " ", { language, ignoreIllegals: true }).value;
+            // 未注册的语言回退到 xml / 纯文本高亮，避免 highlight.js 在控制台报错并让内容空白
+            const targetLanguage = hljs.getLanguage(language) ? language : "xml";
+            const html = hljs.highlight(value || " ", { language: targetLanguage, ignoreIllegals: true }).value;
             // ⚠️ 这里原本无条件补一个换行，用来把「末尾的空行」也画出来。
             // 但 <pre> 会忽略内容末尾的换行（CSS 规范），补上去反而多出一行 —— 高亮层比输入层高一行，
             // 滚到底时看到的是「多出来的那一行」，点它光标就落到上一行。所以只在原文本来就以换行结尾时补。
@@ -175,16 +182,18 @@ export function SettingsCodeField({ value, onChange, language = "html", rows = 1
                     <WrapText className="size-3.5" />
                     {softWrap ? "换行" : "不换行"}
                 </button>
-                <button
-                    type="button"
-                    onClick={handleFormat}
-                    title="按标签层级重新缩进（代码块 <pre>/<code> 内部保持原样）"
-                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors hover:bg-background hover:text-foreground"
-                >
-                    <Wand2 className="size-3.5" />
-                    格式化
-                </button>
-                {undoValue !== null && (
+                {isHtml && (
+                    <button
+                        type="button"
+                        onClick={handleFormat}
+                        title="按标签层级重新缩进（代码块 <pre>/<code> 内部保持原样）"
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors hover:bg-background hover:text-foreground"
+                    >
+                        <Wand2 className="size-3.5" />
+                        格式化
+                    </button>
+                )}
+                {isHtml && undoValue !== null && (
                     <button
                         type="button"
                         onClick={handleUndo}

@@ -9,7 +9,7 @@ const TRAVELLING_URL = "https://www.travellings.cn/go.html";
 const DELAY = 5000;
 
 /**
- * 「开往」入口（系统设置 → 导航与页头 → 页头附加项 → 显示开往 travelling，`header.nav.travelling`）。
+ * 「开往」入口（系统设置 → 首页设置 → 页头附加项 → 显示开往 travelling，`header.nav.travelling`）。
  *
  * 行为对齐官方主题 / anheyu-pro：
  * 1. 点击后弹出提示，明确告知要去的是「开往」项目的随机成员博客、不保证安全；

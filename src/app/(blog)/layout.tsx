@@ -26,6 +26,7 @@ import { GravatarProvider } from "@/components/(blog)/gravatar-provider";
 import { LiveRefresher } from "@/components/(blog)/live-refresher";
 import { OneImageHero } from "@/components/(blog)/one-image-hero";
 import { ExternalLinkInterceptor } from "@/components/(blog)/external-link-interceptor";
+import { RightClickGuard } from "@/components/(blog)/right-click-guard";
 import { ExternalLinkCancelNotice } from "@/components/(blog)/external-link-cancel-notice";
 import { SmoothScroll } from "@/components/(blog)/smooth-scroll";
 import { ScrollToTop } from "@/components/(blog)/scroll-to-top";
@@ -149,6 +150,8 @@ export default async function BlogLayout({ children }: Readonly<{ children: Reac
               <div id="CIRAOS" className="flex min-h-dvh flex-col">
                 {/* 外链提示页拦截器：站点设置 ENABLE_EXTERNAL_LINK_WARNING 开启时才装 */}
                 <ExternalLinkInterceptor enabled={config?.ENABLE_EXTERNAL_LINK_WARNING === true} />
+                {/* 页面功能：关闭右键菜单（DISABLE_RIGHT_MENU，在系统设置 → 页面样式中配置） */}
+                <RightClickGuard enabled={config?.DISABLE_RIGHT_MENU === true} />
                 {/* 外链提示页倒计时结束（没跳转）时，由原标签页在这里弹提示 */}
                 <ExternalLinkCancelNotice />
                 {/* 平滑滚动（后台 post.smooth_scroll）：客户端给 <html> 挂类名，CSS 里配合减少动态效果 */}

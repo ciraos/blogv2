@@ -8,9 +8,9 @@
 //
 // 分区（左侧导航按 SETTINGS_GROUP_ORDER 的分组聚拢）：
 //   站点信息：基本信息、Logo 与图标；
-//   外观配置：换肤与配色、首页设置、导航与页头、顶栏用户面板、侧边栏、页面大图、页脚；
+//   外观配置：换肤与配色、首页设置（含导航与页头、页脚）、顶栏用户面板、侧边栏、页面样式（含页面功能/一图流/自定义代码注入）；
 //   内容管理：文章配置、文件处理；用户通知：评论系统、邮件服务；三方服务：第三方登录；
-//   页面显示：关于页面、各页面横幅与前台站长信息；高级功能：注册与外链、AI 功能、人机验证、微信分享、其它开关。
+//   页面显示：关于页面、各页面横幅与前台站长信息；高级功能：AI 功能、人机验证、微信分享、其它开关、支付配置。
 
 import type { LucideIcon } from "lucide-react";
 import {
@@ -18,7 +18,6 @@ import {
     CreditCard,
     FileImage,
     FileText,
-    GalleryHorizontalEnd,
     Globe,
     House,
     Image as ImageIcon,
@@ -27,20 +26,17 @@ import {
     LayoutDashboard,
     Link2,
     Mail,
-    Menu,
     MessageCircle,
     MessageSquare,
     MessagesSquare,
     Music,
     NotebookPen,
     Paintbrush,
-    PanelBottom,
     PanelLeft,
     Share2,
     ShieldCheck,
     SlidersHorizontal,
     Sparkles,
-    UserPlus,
     UserRound,
 } from "lucide-react";
 
@@ -525,6 +521,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
                     { key: "USER_AVATAR", label: "站长头像", type: "image", placeholder: "图片地址" },
                     { key: "GRAVATAR_URL", label: "Gravatar 镜像", type: "select", options: GRAVATAR_MIRRORS },
                     { key: "DEFAULT_GRAVATAR_TYPE", label: "默认头像风格", type: "select", options: GRAVATAR_TYPES },
+                    { key: "ENABLE_REGISTRATION", label: "开放注册", type: "boolean", hint: "是否允许新用户注册账号", wide: true },
                 ],
             },
             {
@@ -633,8 +630,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
         label: "首页设置",
         group: "外观配置",
         icon: House,
-        keywords: ["首页", "公告", "home", "banner", "分类入口", "HOME_TOP", "公告栏"],
-        desc: "站点公告与首页顶部区（标题、分类入口、右侧卡片）。",
+        keywords: ["首页", "公告", "home", "banner", "分类入口", "HOME_TOP", "公告栏", "导航", "菜单", "页头", "顶栏", "header", "时钟", "旅行", "页脚", "footer", "社交", "图标", "项目", "友链", "运行时间", "徽章", "kuma", "备案"],
+        desc: "站点公告、首页顶部区（标题、分类入口、右侧卡片）、导航菜单与页头附加项，以及页脚社交栏、项目链接、底部信息条、运行时间与徽章。",
         groups: [
             {
                 id: "announcement",
@@ -680,16 +677,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
                     },
                 ],
             },
-        ],
-    },
-    {
-        id: "header",
-        label: "导航与页头",
-        group: "外观配置",
-        icon: Menu,
-        keywords: ["导航", "菜单", "页头", "顶栏", "header", "时钟", "旅行"],
-        desc: "站点头部导航菜单与页头附加项；导航菜单直接决定前台顶栏和移动端抽屉里的结构。",
-        groups: [
             {
                 id: "menu",
                 label: "导航菜单",
@@ -722,6 +709,117 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
                     { key: "header.nav.clock", label: "显示时钟", type: "boolean" },
                     { key: "header.nav.travelling", label: "显示开往 travelling", type: "boolean" },
                     { key: "header.nav.menu", label: "附加菜单", type: "json", hint: "类型为 unknown[]", placeholder: "[]" },
+                ],
+            },
+            {
+                id: "social",
+                label: "社交栏",
+                fields: [
+                    {
+                        key: "footer.socialBar.left",
+                        label: "左侧社交图标",
+                        type: "list",
+                        wide: true,
+                        itemFields: [
+                            { name: "title", label: "名称", placeholder: "GitHub" },
+                            { name: "icon", label: "图标 class", placeholder: "iconfont icon-github" },
+                            { name: "link", label: "链接", placeholder: "https://github.com/xxx" },
+                        ],
+                    },
+                    {
+                        key: "footer.socialBar.right",
+                        label: "右侧社交图标",
+                        type: "list",
+                        wide: true,
+                        itemFields: [
+                            { name: "title", label: "名称" },
+                            { name: "icon", label: "图标 class" },
+                            { name: "link", label: "链接" },
+                        ],
+                    },
+                    { key: "footer.socialBar.centerImg", label: "中间头像/图片", type: "image" },
+                ],
+            },
+            {
+                id: "project",
+                label: "项目链接",
+                fields: [
+                    {
+                        key: "footer.project.list",
+                        label: "项目分组",
+                        type: "list",
+                        wide: true,
+                        itemFields: [
+                            { name: "title", label: "分组标题", placeholder: "项目" },
+                            { name: "links", label: "分组内链接", nested: [{ name: "title", label: "标题" }, { name: "link", label: "链接" }] },
+                        ],
+                    },
+                    { key: "footer.list.randomFriends", label: "随机友链数量", type: "number", placeholder: "3" },
+                ],
+            },
+            {
+                id: "bar",
+                label: "底部信息条",
+                fields: [
+                    { key: "footer.owner.name", label: "站长名称", type: "text" },
+                    { key: "footer.owner.since", label: "建站年份", type: "number", placeholder: "2024" },
+                    { key: "footer.bar.authorLink", label: "作者链接", type: "text", placeholder: "https://github.com/xxx" },
+                    { key: "footer.bar.cc.link", label: "CC 协议链接", type: "text", placeholder: "https://creativecommons.org/licenses/by-nc-sa/4.0/" },
+                    {
+                        key: "footer.bar.linkList",
+                        label: "信息条链接",
+                        type: "list",
+                        wide: true,
+                        itemFields: [
+                            { name: "text", label: "文案" },
+                            { name: "link", label: "链接" },
+                        ],
+                    },
+                    { key: "footer.custom_text", label: "自定义文案", type: "textarea", wide: true },
+                ],
+            },
+            {
+                id: "runtime",
+                label: "运行时间",
+                fields: [
+                    { key: "footer.runtime.enable", label: "显示运行时间", type: "boolean" },
+                    { key: "footer.runtime.launch_time", label: "建站时间", type: "text", placeholder: "2024-01-01T00:00:00+08:00" },
+                    { key: "footer.runtime.work_description", label: "工作时间文案", type: "text" },
+                    { key: "footer.runtime.work_img", label: "工作状态图", type: "image" },
+                    { key: "footer.runtime.offduty_description", label: "休息时间文案", type: "text" },
+                    { key: "footer.runtime.offduty_img", label: "休息状态图", type: "image" },
+                ],
+            },
+            {
+                id: "badge",
+                label: "徽章",
+                fields: [
+                    { key: "footer.badge.enable", label: "显示徽章", type: "boolean" },
+                    {
+                        key: "footer.badge.list",
+                        label: "徽章列表",
+                        type: "list",
+                        wide: true,
+                        itemFields: [
+                            { name: "message", label: "左文案", placeholder: " Powered by" },
+                            { name: "link", label: "跳转链接" },
+                            { name: "shields", label: "shields.io 参数", placeholder: "badge/AnHeYu-v2-blue" },
+                        ],
+                    },
+                ],
+            },
+            {
+                id: "kuma",
+                label: "Uptime Kuma",
+                fields: [
+                    { key: "footer.uptime_kuma.enable", label: "显示监控", type: "boolean" },
+                    {
+                        key: "footer.uptime_kuma.page_url",
+                        label: "监控页地址",
+                        type: "text",
+                        placeholder: "https://status.example.com/status/main",
+                        hint: "填完整状态页地址（含 /status/<slug>）：页脚的状态点会按它自动推导心跳接口，实时显示运行状态",
+                    },
                 ],
             },
         ],
@@ -871,13 +969,31 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
         ],
     },
     {
-        id: "one-image",
-        label: "页面大图",
+        id: "page-style",
+        label: "页面样式",
         group: "外观配置",
-        icon: GalleryHorizontalEnd,
-        keywords: ["大图", "one_image", "OneImage", "背景图", "视频背景", "打字机", "一言", "首页", "归档", "分类", "标签", "hero"],
-        desc: "首页 / 归档页 / 分类页 / 标签页顶部整屏大图（前台 one-image-hero.tsx 真实使用，四页字段一致）；桌面端与移动端可各配图片或视频。",
+        icon: Paintbrush,
+        keywords: ["页面样式", "页面功能", "外链", "外部链接", "跳转提醒", "右键", "右键菜单", "一图流", "大图", "one_image", "OneImage", "背景图", "视频背景", "打字机", "一言", "首页", "归档", "分类", "标签", "hero", "自定义代码", "代码注入", "HTML", "CSS", "JS"],
+        desc: "页面功能（外部链接跳转提醒、关闭右键菜单）、一图流配置（首页 / 归档 / 分类 / 标签页大图与一言打字机）与自定义代码注入。",
         groups: [
+            {
+                id: "page-features",
+                label: "页面功能",
+                fields: [
+                    {
+                        key: "ENABLE_EXTERNAL_LINK_WARNING",
+                        label: "外部链接跳转提醒",
+                        type: "boolean",
+                        hint: "开启后，点击外部链接时会先显示中间提示页，倒计时 5 秒后自动跳转；支持「本次会话不再提示」。",
+                    },
+                    {
+                        key: "DISABLE_RIGHT_MENU",
+                        label: "关闭右键菜单",
+                        type: "boolean",
+                        hint: "开启后，前台页面禁用浏览器右键菜单。",
+                    },
+                ],
+            },
             { id: "home", label: "首页大图", fields: oneImagePageFields("home") },
             { id: "archives", label: "归档页大图", fields: oneImagePageFields("archives") },
             { id: "categories", label: "分类页大图", fields: oneImagePageFields("categories") },
@@ -902,124 +1018,63 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
                     },
                 ],
             },
-        ],
-    },
-    {
-        id: "footer",
-        label: "页脚",
-        group: "外观配置",
-        icon: PanelBottom,
-        keywords: ["页脚", "footer", "社交", "图标", "项目", "友链", "运行时间", "徽章", "kuma", "备案"],
-        desc: "页脚社交栏、项目链接、底部信息条、运行时间与徽章。",
-        groups: [
             {
-                id: "social",
-                label: "社交栏",
+                id: "custom-code",
+                label: "自定义代码注入",
                 fields: [
                     {
-                        key: "footer.socialBar.left",
-                        label: "左侧社交图标",
-                        type: "list",
+                        key: "CUSTOM_HEADER_HTML",
+                        label: "头部 HTML",
+                        type: "code",
+                        language: "html",
                         wide: true,
-                        itemFields: [
-                            { name: "title", label: "名称", placeholder: "GitHub" },
-                            { name: "icon", label: "图标 class", placeholder: "iconfont icon-github" },
-                            { name: "link", label: "链接", placeholder: "https://github.com/xxx" },
-                        ],
+                        rows: 10,
+                        hint: "注入到 <head> 标签内的自定义 HTML 代码",
                     },
                     {
-                        key: "footer.socialBar.right",
-                        label: "右侧社交图标",
-                        type: "list",
+                        key: "CUSTOM_FOOTER_HTML",
+                        label: "底部 HTML",
+                        type: "code",
+                        language: "html",
                         wide: true,
-                        itemFields: [
-                            { name: "title", label: "名称" },
-                            { name: "icon", label: "图标 class" },
-                            { name: "link", label: "链接" },
-                        ],
+                        rows: 10,
+                        hint: "注入到 <body> 底部的自定义 HTML 代码",
                     },
-                    { key: "footer.socialBar.centerImg", label: "中间头像/图片", type: "image" },
-                ],
-            },
-            {
-                id: "project",
-                label: "项目链接",
-                fields: [
                     {
-                        key: "footer.project.list",
-                        label: "项目分组",
-                        type: "list",
+                        key: "CUSTOM_CSS",
+                        label: "自定义 CSS",
+                        type: "code",
+                        language: "css",
                         wide: true,
-                        itemFields: [
-                            { name: "title", label: "分组标题", placeholder: "项目" },
-                            { name: "links", label: "分组内链接", nested: [{ name: "title", label: "标题" }, { name: "link", label: "链接" }] },
-                        ],
+                        rows: 10,
+                        hint: "全站生效的自定义 CSS 样式",
                     },
-                    { key: "footer.list.randomFriends", label: "随机友链数量", type: "number", placeholder: "3" },
-                ],
-            },
-            {
-                id: "bar",
-                label: "底部信息条",
-                fields: [
-                    { key: "footer.owner.name", label: "站长名称", type: "text" },
-                    { key: "footer.owner.since", label: "建站年份", type: "number", placeholder: "2024" },
-                    { key: "footer.bar.authorLink", label: "作者链接", type: "text", placeholder: "https://github.com/xxx" },
-                    { key: "footer.bar.cc.link", label: "CC 协议链接", type: "text", placeholder: "https://creativecommons.org/licenses/by-nc-sa/4.0/" },
                     {
-                        key: "footer.bar.linkList",
-                        label: "信息条链接",
-                        type: "list",
+                        key: "CUSTOM_JS",
+                        label: "自定义 JavaScript",
+                        type: "code",
+                        language: "javascript",
                         wide: true,
-                        itemFields: [
-                            { name: "text", label: "文案" },
-                            { name: "link", label: "链接" },
-                        ],
+                        rows: 10,
+                        hint: "全站生效的自定义 JavaScript 代码",
                     },
-                    { key: "footer.custom_text", label: "自定义文案", type: "textarea", wide: true },
-                ],
-            },
-            {
-                id: "runtime",
-                label: "运行时间",
-                fields: [
-                    { key: "footer.runtime.enable", label: "显示运行时间", type: "boolean" },
-                    { key: "footer.runtime.launch_time", label: "建站时间", type: "text", placeholder: "2024-01-01T00:00:00+08:00" },
-                    { key: "footer.runtime.work_description", label: "工作时间文案", type: "text" },
-                    { key: "footer.runtime.work_img", label: "工作状态图", type: "image" },
-                    { key: "footer.runtime.offduty_description", label: "休息时间文案", type: "text" },
-                    { key: "footer.runtime.offduty_img", label: "休息状态图", type: "image" },
-                ],
-            },
-            {
-                id: "badge",
-                label: "徽章",
-                fields: [
-                    { key: "footer.badge.enable", label: "显示徽章", type: "boolean" },
                     {
-                        key: "footer.badge.list",
-                        label: "徽章列表",
-                        type: "list",
+                        key: "CUSTOM_POST_TOP_HTML",
+                        label: "文章顶部 HTML",
+                        type: "code",
+                        language: "html",
                         wide: true,
-                        itemFields: [
-                            { name: "message", label: "左文案", placeholder: " Powered by" },
-                            { name: "link", label: "跳转链接" },
-                            { name: "shields", label: "shields.io 参数", placeholder: "badge/AnHeYu-v2-blue" },
-                        ],
+                        rows: 8,
+                        hint: "注入到每篇文章顶部的自定义 HTML 代码",
                     },
-                ],
-            },
-            {
-                id: "kuma",
-                label: "Uptime Kuma",
-                fields: [
-                    { key: "footer.uptime_kuma.enable", label: "显示监控", type: "boolean" },
                     {
-                        key: "footer.uptime_kuma.page_url",
-                        label: "监控页地址",
-                        type: "text",
-                        placeholder: "https://status.example.com/status/main",
-                        hint: "填完整状态页地址（含 /status/<slug>）：页脚的状态点会按它自动推导心跳接口，实时显示运行状态",
+                        key: "CUSTOM_POST_BOTTOM_HTML",
+                        label: "文章底部 HTML",
+                        type: "code",
+                        language: "html",
+                        wide: true,
+                        rows: 8,
+                        hint: "注入到每篇文章底部的自定义 HTML 代码",
                     },
                 ],
             },
@@ -1125,32 +1180,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
                         label: "文章过期时间（天）",
                         type: "number",
                         hint: "超过该天数后前台提示「内容可能已过时」；0 表示不提示",
-                    },
-                ],
-            },
-        ],
-    },
-    {
-        id: "features-register",
-        label: "注册与外链",
-        group: "高级功能",
-        icon: UserPlus,
-        keywords: ["注册", "用户注册", "开放注册", "外链", "跳转提示", "enable", "registration", "external"],
-        desc: "开放用户注册与外链跳转提示页两个开关。",
-        groups: [
-            {
-                id: "site-register",
-                label: "站点与注册",
-                fields: [
-                    {
-                        key: "ENABLE_REGISTRATION",
-                        label: "开放用户注册",
-                        type: "boolean",
-                    },
-                    {
-                        key: "ENABLE_EXTERNAL_LINK_WARNING",
-                        label: "外链跳转提示页",
-                        type: "boolean",
                     },
                 ],
             },

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -77,12 +77,16 @@ function formatRelative(iso?: string): string {
 }
 
 /**
- * 「按长度排」：按正文（压成一行后）字符数**升序**排列。
- * 只改渲染顺序，不动接口返回的集合（信息一条不少，长文本仍可悬浮 / 点进详情看全文）。
- * 短卡在前、长卡在后，两张卡里各行高度都差不多，视觉上不会一高一低。
+ * 按发布时间倒序排列（最新在前）。
+ * 之前为了「短文本在前」按正文长度排序，会把较早但更短的评论排到最前面，
+ * 让「最新评论」看起来不是最新的；这里只按 created_at 倒序，保证展示真实最新评论。
  */
-function sortByLengthAsc(list: AdminComment[]): AdminComment[] {
-    return [...list].sort((a, b) => oneLine(a.content).length - oneLine(b.content).length);
+function sortByCreatedAtDesc(list: AdminComment[]): AdminComment[] {
+    return [...list].sort((a, b) => {
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return tb - ta;
+    });
 }
 
 /** 卡头：图标徽章 + 标题 + 右侧入口链接（与统计卡 GroupTitle 同一套写法） */
@@ -190,8 +194,8 @@ export function CommentFeed() {
         return <Skeleton />;
     }
 
-    // 按正文长度升序排，取前 3 条（短卡在前，行高相近）
-    const recentShown = sortByLengthAsc(recent).slice(0, RECENT_SHOWN);
+    // 按时间倒序取前 3 条，保证展示的是真正最新的评论
+    const recentShown = sortByCreatedAtDesc(recent).slice(0, RECENT_SHOWN);
 
     return (
         // 动态 = 一张大卡：内部左右两栏（左「最新评论」、右「待审友链」），中间一条竖线分隔。
