@@ -88,17 +88,17 @@ export function ArticleCard({ article, defaultCover, enablePrimaryColorTag = fal
             </div>
 
             {cover && (
-                <div className="relative mt-0.5 hidden aspect-[3/2] w-[112px] overflow-hidden rounded-[6px] border border-border/60 sm:block">
+                <div className="relative mt-0.5 hidden h-[75px] w-[112px] shrink-0 overflow-hidden rounded-[6px] border border-border/60 sm:block">
                     <CoverImage
                         src={cover}
                         alt={article.title}
                         context="列表文章封面"
-                        fill
-                        sizes="112px"
+                        width={112}
+                        height={75}
                         /* 和双列卡片（article-card-grid）同一个观感：悬停时封面轻微推近。
                            行式列表本身不做位移/投影 —— 它是「一条一条」的编辑部排版，
                            整行抬起来会破坏发丝分割线的秩序。 */
-                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
                     />
                 </div>
             )}
