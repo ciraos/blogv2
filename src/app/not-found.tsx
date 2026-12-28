@@ -62,6 +62,8 @@ export default async function NotFound() {
                 <img
                     src={page404Image}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="relative h-[200px] w-auto max-w-[70%] select-none object-contain mix-blend-multiply md:h-[240px] dark:invert dark:mix-blend-screen"
                 />
             ) : (
