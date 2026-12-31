@@ -56,7 +56,7 @@ interface HeaderProps {
     userpanel?: UserPanelConfig;
     /** 已登录用户的头像 URL（服务端从用户信息获取后传入；空则用默认图标） */
     userAvatar?: string | null;
-    /** 已登录用户的昵称（服务端从用户信息获取；登录态下触发器改显示首字） */
+    /** 已登录用户的昵称（服务端从用户信息获取；无头像或头像加载失败时用首字兜底） */
     userName?: string | null;
     /** 是否管理员（服务端按用户组判断）：决定用户菜单里是否显示后台 / 发布入口 */
     isAdmin?: boolean;

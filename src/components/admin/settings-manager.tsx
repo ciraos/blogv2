@@ -450,7 +450,7 @@ export function SettingsManager({ config }: { config: SiteConfig }) {
                 </aside>
 
                 {/* ===== 右侧内容区 ===== */}
-                <div ref={contentRef} className="min-w-0 flex-1 bg-muted/40">
+                <div ref={contentRef} className="min-w-0 flex-1 bg-background">
                     <div className="mx-auto max-w-3xl px-8 py-6 max-md:py-4 max-lg:px-0">
                         {/* 面包屑 + 标题 + 重置当前 */}
                         <div className="mb-6 flex items-start justify-between gap-3 max-md:mb-5">
@@ -591,7 +591,7 @@ function SettingsGroupCard({
     const [open, setOpen] = useState(true);
 
     return (
-        <section className="soft-surface p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none">
+        <section className="soft-surface border border-border/70 p-5 dark:border-white/[0.08]">
             <header className={cn("flex items-center gap-2", open && "mb-4 border-b border-border/40 pb-3")}>
                 <button
                     type="button"

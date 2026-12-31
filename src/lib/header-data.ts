@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 
 import type Header from "@/components/header";
 import { getUserInfoApi } from "@/lib/api";
+import { isGravatarAvatarUrl } from "@/lib/avatar";
 import { getAllPublicArticlesCached, getPublicArchivesCached } from "@/lib/public-content-cache";
 import { collectTags } from "@/lib/articles";
 import { ACCESS_TOKEN_KEY, isAdminUser } from "@/lib/auth";
@@ -35,7 +36,10 @@ export async function getHeaderData(
     if (token) {
         try {
             const userInfo = await getUserInfoApi(token);
-            userAvatar = userInfo.avatar || null;
+            // 后端在用户没上传头像时会回一个 Gravatar 默认头像地址；导航栏只认用户上传的自定义头像，
+            // 否则交给 UserMenu 显示用户名首字兜底。
+            const avatar = (userInfo.avatar || "").trim();
+            userAvatar = avatar && !isGravatarAvatarUrl(avatar) ? avatar : null;
             userName = userInfo.nickname || userInfo.username || null;
             // 管理员判据（用户组 1）：决定用户菜单里是否显示后台 / 发布入口
             isAdmin = isAdminUser(userInfo);

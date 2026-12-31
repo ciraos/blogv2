@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import {
     Bell,
@@ -17,6 +18,7 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { resolveAssetUrl } from "@/lib/utils";
 import type { UserPanelConfig } from "@/types/site-config";
 
 interface UserMenuProps {
@@ -27,9 +29,9 @@ interface UserMenuProps {
 
     /** 用户面板开关（来自 site-config userpanel，登录态菜单项按开关显示） */
     userpanel?: UserPanelConfig;
-    /** 已登录用户的头像 URL（服务端传入；登录态下改显示昵称首字） */
+    /** 已登录用户上传的头像 URL（服务端传入；无头像或加载失败时回退显示用户名首字） */
     userAvatar?: string | null;
-    /** 已登录用户的昵称（服务端传入；登录态下触发器显示首字） */
+    /** 已登录用户的昵称（服务端传入；用作首字头像兜底） */
     userName?: string | null;
     /** 是否管理员（服务端按用户组判断）：仅管理员显示「发布文章 / 发布说说 / 后台管理」 */
     isAdmin?: boolean;
@@ -46,8 +48,48 @@ interface MenuItem {
     onClick?: () => void;
 }
 
+/** 用户头像：有上传头像就显示图片，没有或加载失败时回退成用户名首字圆形头像 */
+function UserAvatar({
+    src,
+    name,
+    overlay,
+}: {
+    src?: string | null;
+    name?: string | null;
+    overlay?: boolean;
+}) {
+    const [failed, setFailed] = useState(false);
+    const resolved = resolveAssetUrl(src);
+
+    if (resolved && !failed) {
+        return (
+            // eslint-disable-next-line @next/next/no-img-element -- 头像来自后端媒体地址，和用户中心一样用原生 img
+            <img
+                src={resolved}
+                alt=""
+                draggable={false}
+                onError={() => setFailed(true)}
+                className={`size-7 shrink-0 rounded-full border object-cover ${
+                    overlay ? "border-white/50" : "border-border"
+                }`}
+            />
+        );
+    }
+
+    const initial = Array.from((name || "用").trim())[0] || "用";
+    return (
+        <span
+            className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium ${
+                overlay ? "border-white/50" : "border-border"
+            }`}
+        >
+            {initial}
+        </span>
+    );
+}
+
 /** 导航栏最右侧的用户菜单 */
-export function UserMenu({ isLoggedIn, userpanel, userName, isAdmin = false, overlay = false }: UserMenuProps) {
+export function UserMenu({ isLoggedIn, userpanel, userAvatar, userName, isAdmin = false, overlay = false }: UserMenuProps) {
     /** 登出：清 cookie 后原地刷新，不跳转登录页 */
     async function handleLogout() {
         try {
@@ -109,7 +151,7 @@ export function UserMenu({ isLoggedIn, userpanel, userName, isAdmin = false, ove
                 原来是一个 bg-card + shadow-md 的悬浮圆胶囊 + 弹性缩放动画，和扁平导航完全两套语言。 */}
             <DropdownMenuTrigger asChild>
                 {isLoggedIn ? (
-                    /* 已登录：首字做成描边小圆牌（monogram），不填色 */
+                    /* 已登录：显示上传头像；未上传或加载失败时回退成用户名首字圆牌 */
                     <button
                         className={`inline-flex size-11 shrink-0 items-center justify-center rounded-md transition-colors ${
                             overlay
@@ -118,13 +160,7 @@ export function UserMenu({ isLoggedIn, userpanel, userName, isAdmin = false, ove
                         }`}
                         aria-label="用户菜单"
                     >
-                        <span
-                            className={`flex size-7 items-center justify-center rounded-full border text-xs font-medium ${
-                                overlay ? "border-white/50" : "border-border"
-                            }`}
-                        >
-                            {(userName || "用").charAt(0)}
-                        </span>
+                        <UserAvatar key={userAvatar || "fallback"} src={userAvatar} name={userName} overlay={overlay} />
                     </button>
                 ) : (
                     /* 未登录：和搜索同款的线性图标按钮 */

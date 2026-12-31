@@ -52,6 +52,12 @@ function gravatarHashFrom(url: string): string | null {
     return m ? m[1].toLowerCase() : null;
 }
 
+/** 判断后端返回的头像地址是不是 Gravatar 默认头像（而不是用户上传的自定义头像） */
+export function isGravatarAvatarUrl(url?: string | null): boolean {
+    const value = (url || "").trim();
+    return value !== "" && gravatarHashFrom(value) !== null;
+}
+
 /**
  * 取一条评论的头像地址（永远返回可用 URL，不再出现「头像啥也不显示」）：
  *  1. 后端给了 avatar_url：
