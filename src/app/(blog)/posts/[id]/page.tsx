@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Clock } from "lucide-react";
 
 import { ArticleBody } from "@/components/(blog)/article-body";
+import { CustomHtmlBlock } from "@/components/custom-html-block";
 import { ArticleSummary } from "@/components/(blog)/article-summary";
 import { CommentBarrage } from "@/components/(blog)/comment-barrage";
 import { CommentCarousel } from "@/components/(blog)/comment-carousel";
@@ -104,6 +105,9 @@ export default async function Post({ params }: PostPageProps) {
     // requireSiteConfigs 用 React cache 去重，这里再调一次不会多发请求
     const coverConfig = await requireSiteConfigs().catch(() => null);
     const cover = resolvePostCover(article, coverConfig?.post?.default?.cover);
+    // 系统设置 → 自定义代码注入：每篇文章顶部 / 底部的自定义 HTML（全站文章共用，不是单篇文章的 extra_config）
+    const customPostTopHtml = (coverConfig?.CUSTOM_POST_TOP_HTML ?? "").trim();
+    const customPostBottomHtml = (coverConfig?.CUSTOM_POST_BOTTOM_HTML ?? "").trim();
 
     const prev = article.prev_article;
     const next = article.next_article;
@@ -430,10 +434,16 @@ export default async function Post({ params }: PostPageProps) {
                     </div>
                 )}
 
+                {/* 文章顶部自定义 HTML（CUSTOM_POST_TOP_HTML）：标题/摘要/过期提示之后、正文之前 */}
+                <CustomHtmlBlock className="custom-post-html" data-custom-post-html="top" html={customPostTopHtml} />
+
                 {/* 后端渲染好的正文 HTML，客户端组件负责代码块高亮 + 复制按钮；正文白底卡片，深浅色随主题切换 */}
                 <div className="mt-8 border-t border-border/60 pt-8">
                     <ArticleBody html={contentHtml} codeBlock={codeBlock} copyCopyright={copyCopyright} />
                 </div>
+
+                {/* 文章底部自定义 HTML（CUSTOM_POST_BOTTOM_HTML）：正文之后、版权块/波浪之前 */}
+                <CustomHtmlBlock className="custom-post-html" data-custom-post-html="bottom" html={customPostBottomHtml} />
 
                 {/* 正文结尾的装饰波浪（post.waves.enable）：纯装饰，不影响正文排版 */}
                 {wavesEnabled && <PostWaves />}

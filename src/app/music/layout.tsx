@@ -9,6 +9,8 @@ import { InitialLoader } from "@/components/ui/initial-loader";
 import { InitialLoaderHide } from "@/components/ui/initial-loader-hide";
 import { getHeaderData } from "@/lib/header-data";
 import { getSiteConfigs } from "@/lib/site-config";
+import { renderCustomHeadHtml, sanitizeCustomBodyHtml } from "@/lib/custom-html";
+import { CustomHtmlBlock } from "@/components/custom-html-block";
 import { resolveThemeSchedule } from "@/lib/scheduled-theme";
 
 export default async function MusicLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -17,11 +19,20 @@ export default async function MusicLayout({ children }: Readonly<{ children: Rea
     const { header, authExpired } = await getHeaderData(config);
     // 定时主题（DEFAULT_THEME_MODE = "auto"）：本页容器强制深色，但仍同步一份状态给 Header 等元素
     const schedule = resolveThemeSchedule(config);
+    // 系统设置 → 自定义代码注入：全站自定义 CSS / JS / 头部 HTML / 底部 HTML
+    const customCss = (config?.CUSTOM_CSS ?? "").trim();
+    const customJs = (config?.CUSTOM_JS ?? "").trim().replace(/<\/script/gi, "<\\/script");
     return (
         <html
             lang="zh-CN"
             suppressHydrationWarning
         >
+            <head>
+                {/* 自定义 CSS / JS / 头部 HTML（与 (blog) 布局同一套，见 lib/custom-html.tsx） */}
+                {customCss ? <style id="anheyu-custom-css" dangerouslySetInnerHTML={{ __html: customCss }} /> : null}
+                {customJs ? <script id="anheyu-custom-js" dangerouslySetInnerHTML={{ __html: customJs }} /> : null}
+                {renderCustomHeadHtml(config?.CUSTOM_HEADER_HTML)}
+            </head>
             <body>
                 {/* 首屏加载动画：JS 到位前顶住白屏，hydration 后由 InitialLoaderHide 淡出 */}
                 <InitialLoader />
@@ -54,6 +65,8 @@ export default async function MusicLayout({ children }: Readonly<{ children: Rea
                 {/* Header 的用户菜单/登录过期提示会用到 toast */}
                 <Toaster position="top-right" richColors closeButton />
                 <AuthExpiredNotifier expired={authExpired} />
+                {/* 自定义底部 HTML（系统设置 → 自定义代码注入），注入到 </body> 前 */}
+                <CustomHtmlBlock id="anheyu-custom-footer" contents html={sanitizeCustomBodyHtml(config?.CUSTOM_FOOTER_HTML)} />
             </body>
         </html>
     )

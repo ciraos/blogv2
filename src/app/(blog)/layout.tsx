@@ -40,6 +40,8 @@ import { JsonLd } from "@/components/(blog)/json-ld";
 import { websiteSchema } from "@/lib/structured-data";
 import { resolveAssetUrl } from "@/lib/utils";
 import { getSiteConfigs, resolveSiteIcons } from "@/lib/site-config";
+import { renderCustomHeadHtml, sanitizeCustomBodyHtml } from "@/lib/custom-html";
+import { CustomHtmlBlock } from "@/components/custom-html-block";
 
 export async function generateMetadata(): Promise<Metadata> {
   // 与整页共用同一份站点配置（lib/site-config.ts 用 React cache 做了同请求去重），不再单独 fetch
@@ -90,6 +92,9 @@ export default async function BlogLayout({ children }: Readonly<{ children: Reac
   // Header 的全部数据（登录态/用户信息/移动端菜单的标签云与建站天数）抽在 getHeaderData 里，
   // 与 music layout 共用；authExpired 用于 token 过期的静默登出提示。
   const { header, authExpired } = await getHeaderData(config);
+  // 系统设置 → 自定义代码注入：全站自定义 CSS / JS / 头部 HTML / 底部 HTML
+  const customCss = (config?.CUSTOM_CSS ?? "").trim();
+  const customJs = (config?.CUSTOM_JS ?? "").trim().replace(/<\/script/gi, "<\\/script");
 
   // 页脚随机友链：数量取配置 footer.list.randomFriends（默认 3）
   const randomFriendsCount = config?.footer?.list?.randomFriends ?? 3;
@@ -104,6 +109,10 @@ export default async function BlogLayout({ children }: Readonly<{ children: Reac
     <html lang="zh-CN" suppressHydrationWarning data-skin={appearance.skinId}>
       <head>
         <style dangerouslySetInnerHTML={{ __html: appearance.css }} />
+        {/* 自定义 CSS / JS / 头部 HTML（CUSTOM_HEADER_HTML 只保留合法 head 标签，见 lib/custom-html.tsx） */}
+        {customCss ? <style id="anheyu-custom-css" dangerouslySetInnerHTML={{ __html: customCss }} /> : null}
+        {customJs ? <script id="anheyu-custom-js" dangerouslySetInnerHTML={{ __html: customJs }} /> : null}
+        {renderCustomHeadHtml(config?.CUSTOM_HEADER_HTML)}
       </head>
       <body className="bg-background text-foreground">
         {/* 首屏加载动画：JS 到位前顶住白屏，hydration 后由 InitialLoaderHide 淡出 */}
@@ -282,6 +291,9 @@ export default async function BlogLayout({ children }: Readonly<{ children: Reac
 
           </ConfirmProvider>
         </ThemeProvider>
+
+        {/* 自定义底部 HTML（系统设置 → 自定义代码注入），注入到 </body> 前 */}
+        <CustomHtmlBlock id="anheyu-custom-footer" contents html={sanitizeCustomBodyHtml(config?.CUSTOM_FOOTER_HTML)} />
       </body>
     </html>
   );

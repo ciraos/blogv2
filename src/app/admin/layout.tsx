@@ -23,6 +23,8 @@ import { isAdminUser } from "@/lib/auth";
 import { getBackendEdition } from "@/lib/edition";
 import { getBackendVersionInfo } from "@/lib/backend-version";
 import { getSiteConfigs, resolveSiteIcons } from "@/lib/site-config";
+import { renderCustomHeadHtml, sanitizeCustomBodyHtml } from "@/lib/custom-html";
+import { CustomHtmlBlock } from "@/components/custom-html-block";
 
 export async function generateMetadata(): Promise<Metadata> {
     // 站点配置接口抖一下不该把整个后台打成 500：取不到就用本地默认图标
@@ -36,6 +38,9 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
     const appearance = resolveAppearance(config?.APPEARANCE_SKIN, config?.APPEARANCE_TOKENS);
     // 定时主题（DEFAULT_THEME_MODE = "auto"）：SSR 首帧按服务器时钟，客户端由 ThemeScheduleSync 校正
     const schedule = resolveThemeSchedule(config);
+    // 系统设置 → 自定义代码注入：全站自定义 CSS / JS / 头部 HTML / 底部 HTML
+    const customCss = (config?.CUSTOM_CSS ?? "").trim();
+    const customJs = (config?.CUSTOM_JS ?? "").trim().replace(/<\/script/gi, "<\\/script");
 
     // 读取登录 token，获取当前登录用户信息（proxy 已拦截未登录，这里兜底）
     const cookieStore = await cookies();
@@ -71,6 +76,10 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
         <html lang="zh-CN" suppressHydrationWarning data-skin={appearance.skinId}>
             <head>
                 <style dangerouslySetInnerHTML={{ __html: appearance.css }} />
+                {/* 自定义 CSS / JS / 头部 HTML（与前台布局同一套，见 lib/custom-html.tsx） */}
+                {customCss ? <style id="anheyu-custom-css" dangerouslySetInnerHTML={{ __html: customCss }} /> : null}
+                {customJs ? <script id="anheyu-custom-js" dangerouslySetInnerHTML={{ __html: customJs }} /> : null}
+                {renderCustomHeadHtml(config?.CUSTOM_HEADER_HTML)}
             </head>
             <body className="bg-background text-foreground">
                 {/* 首屏加载动画：JS 到位前顶住白屏，hydration 后由 InitialLoaderHide 淡出 */}
@@ -123,6 +132,8 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
                       </ConfirmProvider>
                     </TooltipProvider>
                 </ThemeProvider>
+                {/* 自定义底部 HTML（系统设置 → 自定义代码注入），注入到 </body> 前 */}
+                <CustomHtmlBlock id="anheyu-custom-footer" contents html={sanitizeCustomBodyHtml(config?.CUSTOM_FOOTER_HTML)} />
             </body>
         </html>
     );

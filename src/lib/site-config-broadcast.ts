@@ -34,7 +34,8 @@ export interface SiteConfigUpdatePayload {
  * 其余键（footer.*、USER_AVATAR、GRAVATAR_URL、DEFAULT_GRAVATAR_TYPE、ICP_NUMBER、ABOUT_LINK…）
  * 都由 (blog) 布局里的服务端组件渲染，router.refresh() 重跑一遍即可。
  *
- * CUSTOM_* 目前本站前台还没渲染（见 types/site-config.ts），一并列上是为了以后接上时口径正确。
+ * CUSTOM_*（自定义代码注入）由根布局的 <head>/</body> 直出，整页刷新才能让新的头部/底部片段
+ * 重新解析执行，所以同样按「整页刷新」处理。
  */
 export const RELOAD_ON_CHANGE_KEYS: ReadonlySet<string> = new Set([
     "APP_NAME",
