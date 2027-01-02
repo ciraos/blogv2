@@ -63,3 +63,6 @@ commit-msg.txt
 
 # 单元测试进版本库（目录很小、纯函数），CI 里也跑这一步
 /dist/
+
+# WorkBuddy 项目数据与工作日志（本地记录，不进版本库）
+/.workbuddy/
