@@ -2878,6 +2878,29 @@ function toJsonValue(field: SettingsField, value: SettingsFormValue): unknown {
         const n = Number(value);
         return Number.isFinite(n) ? n : 0;
     }
+    // list / stringlist / tokens 在表单草稿里已经是数组或对象，必须原样写回 JSON；
+    // 之前统一走 String(value)，数组会被序列化成 "[object Object]"（首页分类入口 HOME_TOP.category 就是这样被写坏的）。
+    if (field.type === "list") {
+        return Array.isArray(value) ? value : [];
+    }
+    if (field.type === "stringlist") {
+        return Array.isArray(value) ? value.map((item) => String(item)) : [];
+    }
+    if (field.type === "tokens") {
+        return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    }
+    if (field.type === "json") {
+        // json 字段在草稿里是格式化后的 JSON 文本，合并进整段对象时要解析回真正的对象/数组
+        if (typeof value === "string") {
+            try {
+                const parsed: unknown = JSON.parse(value);
+                if (parsed !== null) return parsed;
+            } catch {
+                // 不是合法 JSON：保持原字符串
+            }
+        }
+        return value ?? "";
+    }
     return String(value ?? "");
 }
 

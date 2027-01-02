@@ -135,6 +135,32 @@ test("buildSettingsPayload 合并整段 JSON，保留未改动的同段字段", 
     assert.equal("page.one_image.config.home.enable" in payload, false);
 });
 
+test("buildSettingsPayload 整段 JSON 中的 list 字段按数组提交，不会变成 [object Object]", () => {
+    const config = {
+        HOME_TOP: {
+            title: "生活明朗",
+            category: [{ name: "分类", path: "/categories/1", icon: "fa6-solid:shapes", background: "", isExternal: false }],
+        },
+    };
+    const fields = [
+        { key: "HOME_TOP.title", label: "主标题", type: "text" } as const,
+        { key: "HOME_TOP.category", label: "分类入口", type: "list" } as const,
+    ];
+    const base = buildSettingsBaseline(config);
+    const nextCategory = [
+        { name: "分类", path: "/categories/1", icon: "fa6-solid:shapes", background: "", isExternal: false },
+        { name: "标签", path: "/tags", icon: "fa6-solid:tags", background: "", isExternal: true },
+    ];
+    const draft = { ...base, "HOME_TOP.category": nextCategory };
+    const dirty = fields.filter((field) => isFieldDirty(field, draft, base));
+    assert.deepEqual(dirty.map((field) => field.key), ["HOME_TOP.category"]);
+    const payload = buildSettingsPayload(dirty, draft, config, fields);
+    const parsed = JSON.parse(payload.HOME_TOP) as { title: string; category: unknown };
+    assert.equal(parsed.title, "生活明朗");
+    assert.deepEqual(parsed.category, nextCategory);
+    assert.equal(JSON.stringify(parsed).includes("[object Object]"), false);
+});
+
 test("皮肤与令牌预览：非法皮肤回退默认，覆盖项只保留白名单令牌", () => {
     const defaultSkin = normalizeSkinId(null);
     assert.equal(normalizeSkinId("toString"), defaultSkin);
